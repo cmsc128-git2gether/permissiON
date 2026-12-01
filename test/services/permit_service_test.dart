@@ -472,7 +472,7 @@ void main() {
       });
     });
 
-    test('throws StateError for a non-ACTIVE permit', () async {
+    test('throws StateError for a PENDING permit', () async {
       final pending =
           createMockPermit(id: 'p2', userId: 'user_123', status: PermitStatus.pending);
       await db.collection('permits').doc('p2').set(pending.toFirestore());
@@ -539,6 +539,53 @@ void main() {
       final list = await permitService.listenToAllPermits(limit: 2).first;
 
       expect(list.map((p) => p.id), ['c', 'b']);
+    });
+  });
+  group('AS5 / AS2 check-in regression', () {
+    final now = DateTime.utc(2026, 12, 1, 12);
+    Future<void> seed(PermitStatus status, {bool returned = false}) async {
+      await db.collection('permits').doc('p').set({
+        ...createMockPermit(id: 'p', userId: 'student1', status: status).toFirestore(),
+        'actual_time_in': returned ? Timestamp.fromDate(now) : null,
+      });
+    }
+    test('recordTimeIn completes OVERDUE and rejects duplicate return', () async {
+      await seed(PermitStatus.overdue);
+      await withClock(Clock.fixed(now), () async {
+        await permitService.recordTimeIn('p');
+        await expectLater(permitService.recordTimeIn('p'), throwsStateError);
+      });
+      final data = (await db.collection('permits').doc('p').get()).data()!;
+      expect(data['permit_status'], 'COMPLETED');
+      expect(data['actual_time_in'], Timestamp.fromDate(now));
+    });
+    for (final status in [PermitStatus.active, PermitStatus.overdue]) {
+      test('generates and replaces six-digit code for ${status.value}', () async {
+        await seed(status);
+        final ref = db.collection('checkin_codes').doc('p');
+        await ref.set({'code_status': 'CANCELLED', 'old_field': true});
+        final code = await withClock(Clock.fixed(now), () =>
+            permitService.generateCheckinCode('admin1', 'p'));
+        expect(code, matches(RegExp(r'^\d{6}$')));
+        final data = (await ref.get()).data()!;
+        expect(data['code'], code);
+        expect(data['generated_by'], 'admin1');
+        expect(data['expires_at'], Timestamp.fromDate(now.add(const Duration(minutes: 5))));
+        for (final key in ['code_status', 'checkin_at', 'checkin_by']) {
+          expect(data, containsPair(key, null));
+        }
+        expect(data.containsKey('old_field'), isFalse);
+      });
+    }
+    test('code generation rejects missing, ineligible and returned permits', () async {
+      await expectLater(permitService.generateCheckinCode('admin1', 'missing'), throwsStateError);
+      for (final status in PermitStatus.values.where((s) => s != PermitStatus.active && s != PermitStatus.overdue)) {
+        await seed(status);
+        await expectLater(permitService.generateCheckinCode('admin1', 'p'), throwsStateError);
+      }
+      await seed(PermitStatus.overdue, returned: true);
+      await expectLater(permitService.generateCheckinCode('admin1', 'p'), throwsStateError);
+      expect((await db.collection('checkin_codes').get()).docs, isEmpty);
     });
   });
 }
