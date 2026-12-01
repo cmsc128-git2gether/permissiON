@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-// import '../models/data_enums.dart';
 import '../models/delinquency_log_model.dart';
 
 class DelinquencyService {
@@ -7,11 +6,11 @@ class DelinquencyService {
       : _db = firestore ?? FirebaseFirestore.instance;
 
   // ignore: unused_field
-  final FirebaseFirestore _db; // remove the ignore once the bodies use it
+  final FirebaseFirestore _db;
 
   /// Admin: every log, newest first.
   Stream<List<DelinquencyLogModel>> listenToDelinquencies() {
-    // TODO(BE-3): orderBy created_at desc.
+    // TODO(BE-3)
     return Stream.value(const []);
   }
 
@@ -21,22 +20,26 @@ class DelinquencyService {
     return Stream.value(const []);
   }
 
-  /// Overdue permit. Throws StateError if the permit is missing or not OVERDUE.
-  /// Idempotent: doc id '${permitId}_overdue'.
-  Future<void> flagOverdue(String permitId) async {
+  /// LATE CHECK IN. StateError if the permit is missing, has no curfew, or the
+  /// curfew has not passed without a check-in on time. Flags both cases:
+  /// still out past the curfew, or returned after it (actual_time_in > deadline).
+  /// Idempotent: doc id '${permitId}_late_check_in'. reported_by is null (system).
+  Future<void> flagLateCheckIn(String permitId) async {
     // TODO(BE-3)
-    throw UnimplementedError('flagOverdue');
+    throw UnimplementedError('flagLateCheckIn');
   }
 
-  /// "No" on a no-permit Room Check row. [day] is the Manila day.
-  /// Idempotent: doc id '${userId}_${dayKey}_nopermit'. permitId is null.
+  /// NO FILED PERMIT, from a "No" on a no-permit Room Check row.
+  /// Idempotent: doc id '${userId}_${manilaDayKey(day)}_no_filed_permit'.
+  /// permit_id is null, reported_by is [adminId].
   Future<void> flagNoPermit(String userId, DateTime day, String adminId) async {
     // TODO(BE-3)
     throw UnimplementedError('flagNoPermit');
   }
 
-  /// Marks ACTIVE permits past their expected time as OVERDUE and flags each.
-  /// Returns how many it flagged. Called by the admin dashboard on load.
+  /// Finds permits past their curfew with no on-time check-in, sets still-out
+  /// ones to OVERDUE, and flags each. Returns how many logs it created.
+  /// Called by the admin dashboard on load.
   Future<int> sweep() async {
     // TODO(BE-4)
     throw UnimplementedError('sweep');
