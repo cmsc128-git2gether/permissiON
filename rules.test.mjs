@@ -350,7 +350,7 @@ test('admin can create a code for an ACTIVE permit', async () => {
   }));
 });
 
-test('admin cannot create a code for a non-ACTIVE permit', async () => {
+test('admin cannot create a code for a PENDING permit', async () => {
   await assertFails(setDoc(doc(as('admin1'), 'checkin_codes/pPending'), {
     code_status: null, checkin_at: null, checkin_by: null, expires_at: hours(1),
   }));
@@ -416,7 +416,7 @@ test('scan cannot also change expires_at', async () => {
   }));
 });
 
-test('cannot scan a code whose permit is no longer ACTIVE', async () => {
+test('cannot scan a code whose permit is CANCELLED', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await updateDoc(doc(ctx.firestore(), 'permits/pActive'), { permit_status: 'CANCELLED' });
   });
@@ -458,7 +458,7 @@ test('student cannot write a delinquency log', async () => {
 });
 
 //=== PROTOTYPE PATHS (rules issue) ===
-// What the app writes when a student files a permit, including the
+// The payload the app writes when a student files a permit, including the
 // newer fields (surname, given_name, floor, is_late_filing, late_filing_reason)
 const appPermit = (overrides = {}) => ({
   user_id: 'student1',
@@ -468,7 +468,7 @@ const appPermit = (overrides = {}) => ({
   floor: 2,
   permit_type: 'LATE',
   destination: 'Iloilo City',
-  purpose: 'Org Meeting',
+  purpose: 'Birthday Party',
   emergency_contact_person: 'Maria Dela Cruz',
   emergency_contact_num: '09171234567',
   expected_time_in: Timestamp.fromDate(hours(8)),
@@ -536,4 +536,71 @@ test('student cannot change their own PENDING permit to DENIED', async () => {
   await assertFails(updateDoc(doc(as('student1'), 'permits/pPending'), {
     permit_status: 'DENIED',
   }));
+});
+
+//=== OVERDUE PERMITS ===
+// Marks a seeded permit as OVERDUE without going through the rules
+const makeOverdue = (id) =>
+  env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), `permits/${id}`), { permit_status: 'OVERDUE' });
+  });
+
+test('admin changes an ACTIVE permit to OVERDUE', async () => {
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
+    permit_status: 'OVERDUE',
+  }));
+});
+
+test('student cannot change their own ACTIVE permit to OVERDUE', async () => {
+  await assertFails(updateDoc(doc(as('student1'), 'permits/pActive'), {
+    permit_status: 'OVERDUE',
+  }));
+});
+
+test('admin can create a check-in code for an OVERDUE permit', async () => {
+  await makeOverdue('pActiveNoCode');
+  await assertSucceeds(setDoc(doc(as('admin1'), 'checkin_codes/pActiveNoCode'), {
+    code_status: null, checkin_at: null, checkin_by: null, expires_at: hours(1),
+  }));
+});
+
+test('owner can scan a code whose permit is OVERDUE', async () => {
+  await makeOverdue('pActive');
+  await assertSucceeds(scan('student1'));
+});
+
+test('student completes an OVERDUE permit after a DONE code with matching time', async () => {
+  await makeOverdue('pDone');
+  await assertSucceeds(updateDoc(doc(as('student1'), 'permits/pDone'), { permit_status: 'COMPLETED' }));
+});
+
+test('student cannot complete an OVERDUE permit when the code is not DONE', async () => {
+  await makeOverdue('pActive');
+  await assertFails(updateDoc(doc(as('student1'), 'permits/pActive'), { permit_status: 'COMPLETED' }));
+});
+
+test('another student cannot scan the code of an OVERDUE permit', async () => {
+  await makeOverdue('pActive');
+  await assertFails(scan('student2'));
+});
+
+test('admin can record time-in for an OVERDUE permit', async () => {
+  await makeOverdue('pActive');
+
+  await assertSucceeds(
+    updateDoc(doc(as('admin1'), 'permits/pActive'), {
+      actual_time_in: Timestamp.fromDate(TIME_IN),
+    })
+  );
+});
+
+test('cannot scan an expired code for an OVERDUE permit', async () => {
+  await makeOverdue('pExpired');
+  await assertFails(scan('student1', 'pExpired'));
+});
+
+test('an OVERDUE permit code cannot be scanned twice', async () => {
+  await makeOverdue('pActive');
+  await assertSucceeds(scan('student1'));
+  await assertFails(scan('student1'));
 });
