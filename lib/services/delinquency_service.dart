@@ -12,7 +12,7 @@ class DelinquencyService {
 
   /// Admin: every log, newest first.
   Stream<List<DelinquencyLogModel>> listenToDelinquencies() {
-    // TODO(BE-3): orderBy created_at desc.
+    // TODO(BE-3)
     return Stream.value(const []);
   }
 
@@ -28,8 +28,9 @@ class DelinquencyService {
     await flagPermit(permitId, DelinquencyReason.overdue);
   }
 
-  /// "No" on a no-permit Room Check row. [day] is the Manila day.
-  /// Idempotent: doc id '${userId}_${dayKey}_nopermit'. permitId is null.
+  /// NO FILED PERMIT, from a "No" on a no-permit Room Check row.
+  /// Idempotent: doc id '${userId}_${manilaDayKey(day)}_no_filed_permit'.
+  /// permit_id is null, reported_by is [adminId].
   Future<void> flagNoPermit(String userId, DateTime day, String adminId) async {
     final key = day.toUtc().add(const Duration(hours: 8))
         .toIso8601String().substring(0, 10);
@@ -54,8 +55,9 @@ class DelinquencyService {
     });
   }
 
-  /// Marks ACTIVE permits past their expected time as OVERDUE and flags each.
-  /// Returns how many it flagged. Called by the admin dashboard on load.
+  /// Finds permits past their curfew with no on-time check-in, sets still-out
+  /// ones to OVERDUE, and flags each. Returns how many logs it created.
+  /// Called by the admin dashboard on load.
   Future<int> sweep() async {
     return sweepOverdue(clock.now());
   }
