@@ -260,7 +260,11 @@ Future<void> submitCheckinCode(String userId, String permitId, String code) asyn
 
 // returns and counts ACTIVE and OVERDUE permits of resident/student
 Stream<int> countActivePermits(String userId) {
-  throw UnimplementedError('countActivePermits not implemented');
+  var query = _permits
+        .where('permit_status', whereIn: [PermitStatus.active.value, PermitStatus.overdue.value,])
+        .where('user_id', isEqualTo: userId);
+
+  return query.snapshots().map((snap) => snap.size).distinct();
 }
 
 }
