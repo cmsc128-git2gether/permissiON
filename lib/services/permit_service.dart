@@ -113,7 +113,8 @@ class PermitService {
   //admin manual override of a permit's status, for now throws unimplemented error
   // issue #44
   Future<void> recordTimeIn(
-    String permitId, {
+    String permitId,
+    String adminId, {
     DateTime? at,
   }) async {
     // validates time is not future
@@ -148,6 +149,7 @@ class PermitService {
       transaction.update(ref, {
         //'actual_time_in': at != null ? toTimestamp(at) : FieldValue.serverTimestamp(),
         'actual_time_in': toTimestamp(at ?? clock.now()), // injected clock.now() instead of server timestamp
+        'time_in_recorded_by': adminId,
         'permit_status':PermitStatus.completed.value,
       });
     });
