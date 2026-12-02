@@ -134,9 +134,10 @@ class PermitService {
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
-      // non-ACTIVE permit
-      if (snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-        throw StateError('Only ACTIVE permits can have a recorded time-in.');
+      // non-ACTIVE permit, non-OVERDUE permit
+      if (snapshot.data()!['permit_status'] != PermitStatus.active.value
+      && snapshot.data()!['permit_status'] != PermitStatus.overdue.value) {
+        throw StateError('Only ACTIVE or OVERDUE permits can have a recorded time-in.');
       }
       // already has a time-in
       if (snapshot.data()!['actual_time_in'] != null) {
