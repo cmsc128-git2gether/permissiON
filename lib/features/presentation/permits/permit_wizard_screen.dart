@@ -141,8 +141,8 @@ class _PermitWizardScreenState extends State<PermitWizardScreen> {
       : PermitSchedule.returnAt(
           _type!,
           now: widget.now(),
-          hour: _effectiveTime?.hour,
-          minute: _effectiveTime?.minute,
+          hour: _effectiveTime.hour,
+          minute: _effectiveTime.minute,
           endDate: _range?.end,
         );
 
@@ -174,8 +174,7 @@ class _PermitWizardScreenState extends State<PermitWizardScreen> {
       });
 
 Future<void> _next() async {
-  if (_step == 1 && !_detailsKey.currentState!.validate())
-      return;
+  if (_step == 1 && !_detailsKey.currentState!.validate()) return;
   setState(() => _step++);
 }
 

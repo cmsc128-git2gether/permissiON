@@ -90,7 +90,7 @@ Future<void> main() async {
               color: Colors.transparent,
               child: ValueListenableBuilder<int>(
                 valueListenable: _timeIndex,
-                builder: (_, i, __) => ActionChip(
+                builder: (_, i, _) => ActionChip(
                   avatar: const Icon(Icons.schedule, size: 16),
                   label: Text('Now: ${_times[i].$1} (tap)'),
                   onPressed: () =>
