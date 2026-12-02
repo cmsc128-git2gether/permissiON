@@ -1,18 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
-Future<DateTimeRange?> showRangeCalendar(BuildContext context, DateTime first, DateTime last) =>
+/// Opens the range calendar.
+///
+/// With [fixedStart], the start day is locked (shown in black) and the
+/// student only picks the end day. Used for weekend permits.
+Future<DateTimeRange?> showRangeCalendar(
+  BuildContext context,
+  DateTime first,
+  DateTime last, {
+  DateTime? fixedStart,
+}) =>
     showDialog<DateTimeRange>(
       context: context,
-      builder: (_) => RangeCalendarDialog(firstDate: first, lastDate: last),
+      builder: (_) => RangeCalendarDialog(firstDate: first, lastDate: last, fixedStart: fixedStart),
     );
 
 /// Month grid. Tap a start day, then an end day. Confirm returns the range.
+/// With a fixed start, only the end day is chosen.
 class RangeCalendarDialog extends StatefulWidget {
-  const RangeCalendarDialog({super.key, required this.firstDate, required this.lastDate});
+  const RangeCalendarDialog({
+    super.key,
+    required this.firstDate,
+    required this.lastDate,
+    this.fixedStart,
+  });
 
   final DateTime firstDate;
   final DateTime lastDate;
+
+  /// When set, this day is the permanent start and can't be changed.
+  final DateTime? fixedStart;
 
   @override
   State<RangeCalendarDialog> createState() => _RangeCalendarDialogState();
@@ -22,12 +40,15 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
   late DateTime _first, _last, _month;
   DateTime? _start, _end;
 
+  bool get _startFixed => widget.fixedStart != null;
+
   @override
   void initState() {
     super.initState();
     _first = DateUtils.dateOnly(widget.firstDate);
     _last = DateUtils.dateOnly(widget.lastDate);
-    _month = DateTime(_first.year, _first.month);
+    if (_startFixed) _start = DateUtils.dateOnly(widget.fixedStart!);
+    _month = DateTime((_start ?? _first).year, (_start ?? _first).month);
   }
 
   bool get _canGoBack => _month.isAfter(DateTime(_first.year, _first.month));
@@ -36,10 +57,13 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
   void _goTo(int delta) =>
       setState(() => _month = DateTime(_month.year, _month.month + delta));
 
-  bool _enabled(DateTime d) => !d.isBefore(_first) && !d.isAfter(_last);
+  bool _enabled(DateTime d) =>
+      !d.isBefore(_first) && !d.isAfter(_last) && (!_startFixed || !d.isBefore(_start!));
 
   void _tap(DateTime day) => setState(() {
-        if (_start == null || _end != null || day.isBefore(_start!)) {
+        if (_startFixed) {
+          _end = day; // the start never moves; any tap sets the end
+        } else if (_start == null || _end != null || day.isBefore(_start!)) {
           _start = day; // first tap, or starting over
           _end = null;
         } else {
@@ -50,6 +74,9 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
   bool _isEnd(DateTime d) => d == _start || d == _end;
   bool _inRange(DateTime d) =>
       _start != null && _end != null && d.isAfter(_start!) && d.isBefore(_end!);
+
+  Color _endColor(DateTime d) =>
+      _startFixed && d == _start ? Colors.black : AppColors.flow;
 
   Widget _cell(DateTime day) {
     final enabled = _enabled(day);
@@ -66,7 +93,7 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isEnd ? AppColors.flow : Colors.transparent,
+            color: isEnd ? _endColor(day) : Colors.transparent,
           ),
           child: Text(
             '${day.day}',
@@ -88,6 +115,8 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
   Widget build(BuildContext context) {
     final blanks = _month.weekday % 7; // weeks start on Sunday
     final days = DateUtils.getDaysInMonth(_month.year, _month.month);
+    // With a fixed start, Confirm needs an end day; otherwise a start is enough.
+    final canConfirm = _startFixed ? _end != null : _start != null;
     return Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -136,7 +165,7 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
               alignment: Alignment.centerRight,
               child: ElevatedButton(
                 style: AppTheme.flowButton,
-                onPressed: _start == null
+                onPressed: !canConfirm
                     ? null
                     : () => Navigator.of(context)
                         .pop(DateTimeRange(start: _start!, end: _end ?? _start!)),

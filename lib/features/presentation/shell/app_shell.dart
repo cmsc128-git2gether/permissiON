@@ -1,19 +1,36 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_app/features/presentation/permits/start_filing.dart';
 import 'package:permission_app/features/presentation/shell/app_bottom_bar.dart';
-import 'package:permission_app/router/app_router.dart';
+import 'package:permission_app/theme/app_theme.dart';
 
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.navigationShell});
+  AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
+  final now = filingNow(); // get current time
 
   @override
   Widget build(BuildContext context) {
     final currentTab = BottomTab.values[navigationShell.currentIndex];
 
     return Scaffold(
-      appBar: AppBar(title: Text(currentTab.label)),
+     appBar: AppBar(
+        title: Text(
+          currentTab.label,
+          style: const TextStyle(
+            color: AppColors.ink, // or Colors.black
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        scrolledUnderElevation: 6,
+        shadowColor: Colors.black.withValues(alpha: 0.35),
+      ),
       body: navigationShell,
       bottomNavigationBar: AppBottomBar(
         selected: currentTab,
@@ -21,7 +38,9 @@ class AppShell extends StatelessWidget {
           tab.index,
           initialLocation: tab.index == navigationShell.currentIndex,
         ),
-        onAdd: () => context.push(AppRoutes.newPermit),
+        onAdd: () => startFiling(context),
+        isLate: isAfterFilingCutoff(now),
+        isClosed: isFilingClosed(now),
       ),
     );
   }
