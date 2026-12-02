@@ -31,8 +31,27 @@ class DelinquencyService {
   /// "No" on a no-permit Room Check row. [day] is the Manila day.
   /// Idempotent: doc id '${userId}_${dayKey}_nopermit'. permitId is null.
   Future<void> flagNoPermit(String userId, DateTime day, String adminId) async {
-    // TODO(BE-3)
-    throw UnimplementedError('flagNoPermit');
+    final key = day.toUtc().add(const Duration(hours: 8))
+        .toIso8601String().substring(0, 10);
+    final mark = _db.collection('room_checks').doc('${key}_$userId');
+    final log = _db.collection('delinquency_logs').doc('${userId}_${key}_nopermit');
+    final cutoff = DateTime.parse('${key}T00:00:00+08:00')
+        .add(const Duration(days: 1));
+    // Re-read the latest attendance mark before creating an idempotent log.
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(mark);
+      final data = snap.data();
+      if (data == null || data['present'] != false || data['has_permit'] != false) return;
+      final checkedAt = data['checked_at'] as Timestamp?;
+      if (checkedAt == null || !checkedAt.toDate().isBefore(cutoff)) return;
+      if ((await tx.get(log)).exists) return;
+      tx.set(log, DelinquencyLogModel(
+        id: log.id, userId: userId,
+        violationType: ViolationType.noFiledPermit,
+        violationDescription: 'Absent without a permit on $key',
+        reportedBy: data['checked_by'] as String,
+      ).toFirestore());
+    });
   }
 
   /// Marks ACTIVE permits past their expected time as OVERDUE and flags each.
