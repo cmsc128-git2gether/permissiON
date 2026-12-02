@@ -8,7 +8,6 @@ import 'package:permission_app/features/presentation/widgets/permit_card.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
-import 'package:permission_app/utils/format.dart';
 
 const _userId = 'u1';
 final _filedAt = DateTime(2026, 11, 22, 17, 0);
@@ -89,13 +88,9 @@ void main() {
   setUp(() => db = FakeFirebaseFirestore());
 
   group('StudentHomeScreen', () {
-    testWidgets('shows the greeting with the display name', (t) async {
+    testWidgets('shows the page header', (t) async {
       await pumpDashboard(t, db);
-      // textContaining so it passes with or without the trailing "!".
-      expect(
-        find.textContaining('Hello, Dormer', findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.text('Your Current Permits'), findsOneWidget);
     });
 
     testWidgets('empty: both empty states and a "File a permit" button',
@@ -107,8 +102,8 @@ void main() {
       expect(cardsIn('active_permit_card'), findsNothing);
       expect(cardsIn('pending_permit_card'), findsNothing);
       expect(find.text('File a permit'), findsOneWidget);
-      expect(heading('Current Active Permit (0/1)'), findsOneWidget);
-      expect(heading('Pending / Scheduled (0/1)'), findsOneWidget);
+      expect(heading('Active (0/1)'), findsOneWidget);
+      expect(heading('Pending / Reviewed (0/1)'), findsOneWidget);
     });
 
     testWidgets('"File a permit" opens the new permit page', (t) async {
@@ -126,21 +121,22 @@ void main() {
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
       expect(cardsIn('active_permit_card'), findsNothing);
       expect(find.byKey(const Key('active_empty_state')), findsOneWidget);
-      expect(heading('Pending / Scheduled (1/1)'), findsOneWidget);
+      expect(heading('Pending / Reviewed (1/1)'), findsOneWidget);
     });
 
-    testWidgets('active only', (t) async {
+    testWidgets('active and overdue appear in Active section', (t) async {
       await addPermit(db, 'a1', 'ACTIVE');
+      await addPermit(db, 'o1', 'OVERDUE');
       await pumpDashboard(t, db);
 
-      expect(cardsIn('active_permit_card'), findsOneWidget);
+      expect(cardsIn('active_permit_card'), findsNWidgets(2));
       expect(find.byKey(const Key('active_empty_state')), findsNothing);
       expect(cardsIn('pending_permit_card'), findsNothing);
       expect(find.byKey(const Key('pending_empty_state')), findsOneWidget);
-      expect(heading('Current Active Permit (1/1)'), findsOneWidget);
+      expect(heading('Active (2/1)'), findsOneWidget);
     });
 
-    testWidgets('both', (t) async {
+    testWidgets('both active and pending', (t) async {
       await addPermit(db, 'a1', 'ACTIVE');
       await addPermit(db, 'p1', 'PENDING');
       await pumpDashboard(t, db);
@@ -151,43 +147,25 @@ void main() {
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
     });
 
-    testWidgets('View/Manage opens the dialog with all fields', (t) async {
-      await addPermit(db, 'a1', 'ACTIVE');
+    testWidgets('Check in opens the dialog with the check-in code', (t) async {
+      await addPermit(db, 'permit_4829', 'ACTIVE');
       await pumpDashboard(t, db);
 
-      await t.tap(find.text('View/Manage'));
+      await t.tap(find.text('Check in'));
       await t.pumpAndSettle();
 
-      // The card behind the dialog shows some of the same labels, so look
-      // only inside the dialog. If showAppDialog does not use a Dialog,
-      // change this finder.
       final dialog = find.ancestor(
-        of: find.text('Permit details'),
+        of: find.text('Check-in code'),
         matching: find.byType(Dialog),
       );
       expect(dialog, findsOneWidget);
 
-      Finder inDialog(String text) =>
-          find.descendant(of: dialog, matching: find.text(text));
-
-      for (final label in [
-        'Purpose',
-        'Destination',
-        'Filed at',
-        'Expected Return',
-        'Contact Person',
-        'Contact Number',
-      ]) {
-        expect(inDialog(label), findsOneWidget, reason: 'label: $label');
-      }
-
-      expect(inDialog('Study'), findsOneWidget);
-      expect(inDialog('Puesto, Barangay Sapa, Miagao, Iloilo'), findsOneWidget);
-      expect(inDialog(formatDateTime(_filedAt)), findsOneWidget);
-      expect(inDialog(formatDateTime(_expectedIn)), findsOneWidget);
-      expect(inDialog('Maria Dela Cruz'), findsOneWidget);
-      expect(inDialog('09191234567'), findsOneWidget);
+      expect(
+        find.descendant(of: dialog, matching: find.text('4829')),
+        findsOneWidget,
+      );
     });
+
     testWidgets('a newly filed permit appears without reloading', (t) async {
       await pumpDashboard(t, db); // starts empty
 
@@ -200,8 +178,9 @@ void main() {
 
       expect(cardsIn('pending_permit_card'), findsOneWidget);
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
-      expect(heading('Pending / Scheduled (1/1)'), findsOneWidget);
+      expect(heading('Pending / Reviewed (1/1)'), findsOneWidget);
     });
+
     testWidgets('a status change on the stream moves the permit', (t) async {
       await addPermit(db, 'p1', 'PENDING');
       await pumpDashboard(t, db);
@@ -213,7 +192,7 @@ void main() {
       await db.collection('permits').doc('p1').update({
         'permit_status': 'ACTIVE',
       });
-      
+
       await t.pumpAndSettle();
 
       expect(cardsIn('active_permit_card'), findsOneWidget);

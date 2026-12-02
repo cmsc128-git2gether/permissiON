@@ -8,6 +8,7 @@ import 'package:permission_app/features/presentation/permits/permit_wizard_scree
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/models/data_enums.dart';
+import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
 const filer = PermitFiler(
@@ -17,16 +18,18 @@ const filer = PermitFiler(
   floor: 2,
 );
 
-// 2026-11-19 10:00 Manila (UTC+8)
+// 2026-11-19 10:00 Manila (UTC+8) — Thursday; coming Friday is 2026-11-20
 final baseNow = DateTime.utc(2026, 11, 19, 2, 0);
 
 class FakeFiling {
   final calls = <NewPermitRequest>[];
+  final lateReasons = <String?>[];
   Object? error;
   Completer<void>? gate;
 
   Future<void> create(NewPermitRequest r, {String? lateReason}) async {
     calls.add(r);
+    lateReasons.add(lateReason);
     if (gate != null) await gate!.future;
     if (error != null) throw error!;
   }
@@ -40,6 +43,7 @@ Future<void> pumpWizard(
   Future<PermitFiler> Function()? loadFiler,
   PickTime? pickTime,
   PickDateRange? pickDateRange,
+  String? lateReason,
   bool settle = true,
 }) async {
   t.view.physicalSize = const Size(800, 1400);
@@ -59,14 +63,15 @@ Future<void> pumpWizard(
           pickTime:
               pickTime ?? (_, _) async => const TimeOfDay(hour: 20, minute: 0),
           pickDateRange: pickDateRange ??
-              (_, _, _) async => DateTimeRange(
-                    start: DateTime(2026, 11, 20),
-                    end: DateTime(2026, 11, 22),
+              (_, first, _) async => DateTimeRange(
+                    start: first,
+                    end: first.add(const Duration(days: 2)),
                   ),
+          lateReason: lateReason,
         ),
       ),
       GoRoute(
-        path: '/home',
+        path: AppRoutes.home,
         builder: (_, _) => const Scaffold(
           key: Key('home'),
           body: Text('Home'),
@@ -96,11 +101,6 @@ Future<void> tapText(WidgetTester t, String text) async {
 
 Future<void> chooseType(WidgetTester t, String label) => tapText(t, label);
 
-Future<void> pickReturnTime(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('return-time')));
-  await t.pumpAndSettle();
-}
-
 Future<void> pickDates(WidgetTester t) async {
   await t.tap(find.byKey(const Key('dates')));
   await t.pumpAndSettle();
@@ -112,15 +112,14 @@ Future<void> fillDetails(
   String destination = 'Iloilo City',
   String person = 'Ana Cruz',
   String number = '09171234567',
-  bool setTime = true,
   bool setDates = false,
 }) async {
-  await t.enterText(find.byKey(const Key('purpose')), purpose);
   await t.enterText(find.byKey(const Key('destination')), destination);
+  await t.enterText(find.byKey(const Key('purpose')), purpose);
   if (setDates) await pickDates(t);
-  if (setTime) await pickReturnTime(t);
   await t.enterText(find.byKey(const Key('contact-person')), person);
   await t.enterText(find.byKey(const Key('contact-number')), number);
+  await t.pump();
 }
 
 Future<void> reachConfirm(WidgetTester t, {String type = 'Overnight'}) async {
@@ -149,12 +148,17 @@ void main() {
 
     testWidgets('shows loading state while filer loads', (t) async {
       final completer = Completer<PermitFiler>();
-      await pumpWizard(t, FakeFiling(), loadFiler: () => completer.future, settle: false);
+      await pumpWizard(
+        t,
+        FakeFiling(),
+        loadFiler: () => completer.future,
+        settle: false,
+      );
       expect(find.byType(LoadingState), findsOneWidget);
 
       completer.complete(filer);
       await t.pumpAndSettle();
-      expect(find.text('Type of permit'), findsOneWidget);
+      expect(find.text('Permit Type'), findsOneWidget);
     });
 
     testWidgets('shows error and retries when loadFiler fails', (t) async {
@@ -171,7 +175,7 @@ void main() {
       expect(find.byType(ErrorState), findsOneWidget);
       shouldFail = false;
       await tapText(t, 'Retry');
-      expect(find.text('Type of permit'), findsOneWidget);
+      expect(find.text('Permit Type'), findsOneWidget);
     });
   });
 
@@ -199,71 +203,51 @@ void main() {
       FakeFiling f, {
       String type = 'Late',
       DateTime Function()? now,
-      PickTime? pickTime,
     }) async {
-      await pumpWizard(t, f, now: now, pickTime: pickTime);
+      await pumpWizard(t, f, now: now);
       await chooseType(t, type);
       await tapText(t, 'Next');
     }
 
-    testWidgets('every required field shows its own error', (t) async {
+    testWidgets('Next stays disabled until all required fields are filled',
+        (t) async {
       await toDetails(t, FakeFiling());
-      await tapText(t, 'Next');
-
-      for (final s in [
-        'Purpose is required',
-        'Destination is required',
-        'Return time is required',
-        'Contact person is required',
-        'Contact number is required',
-      ]) {
-        expect(find.text(s), findsOneWidget, reason: s);
-      }
+      expect(onPressedOf(t, 'Next'), isNull);
       expect(find.text('Prev'), findsOneWidget);
+
+      // Leave destination empty -> Next remains disabled
+      await fillDetails(t, destination: '');
+      expect(onPressedOf(t, 'Next'), isNull);
+
+      // Fill destination -> Next becomes enabled
+      await t.enterText(find.byKey(const Key('destination')), 'Iloilo City');
+      await t.pump();
+      expect(onPressedOf(t, 'Next'), isNotNull);
     });
 
-    testWidgets('weekend type requires Out of Dorm Duration dates', (t) async {
+    testWidgets('weekend type requires return date before Next is enabled',
+        (t) async {
       await toDetails(t, FakeFiling(), type: 'Weekend');
       expect(find.byKey(const Key('dates')), findsOneWidget);
+      expect(find.text('MM/DD/YYYY'), findsOneWidget);
 
-      await fillDetails(t, setDates: false, setTime: true);
-      await tapText(t, 'Next');
-      expect(find.text('Prev'), findsOneWidget);
+      await fillDetails(t, setDates: false);
+      expect(onPressedOf(t, 'Next'), isNull);
 
       await pickDates(t);
+      expect(find.text('MM/DD/YYYY'), findsNothing);
+      expect(onPressedOf(t, 'Next'), isNotNull);
+
       await tapText(t, 'Next');
       expect(submitButton, findsOneWidget);
     });
 
-    testWidgets('only the empty field shows an error', (t) async {
-      await toDetails(t, FakeFiling());
-      await fillDetails(t, destination: '');
-      await tapText(t, 'Next');
-
-      expect(find.text('Destination is required'), findsOneWidget);
-      expect(find.text('Purpose is required'), findsNothing);
-      expect(find.text('Contact number is required'), findsNothing);
-    });
-
-    testWidgets('a return time that has become past is rejected', (t) async {
-      var clock = baseNow; // 10:00 Manila
-      await toDetails(
-        t,
-        FakeFiling(),
-        now: () => clock,
-        pickTime: (_, _) async => const TimeOfDay(hour: 11, minute: 0),
-      );
-      await fillDetails(t);
-
-      clock = DateTime.utc(2026, 11, 19, 4, 0); // 12:00 PM Manila
-      await tapText(t, 'Next');
-      expect(find.text('Return time must be in the future'), findsOneWidget);
-    });
-
-    testWidgets('a bad phone number is rejected', (t) async {
+    testWidgets('a bad phone number is rejected on Next tap', (t) async {
       await toDetails(t, FakeFiling());
       for (final bad in ['0917abc4567', '123456', '1234567890123456']) {
         await fillDetails(t, number: bad);
+        expect(onPressedOf(t, 'Next'), isNotNull);
+
         await tapText(t, 'Next');
         expect(
           find.text('Enter 7 to 15 digits, numbers only'),
@@ -283,7 +267,7 @@ void main() {
   });
 
   group('data persistence and summary', () {
-    testWidgets('data persists across Prev and Next', (t) async {
+        testWidgets('data persists across Prev and Next', (t) async {
       await pumpWizard(t, FakeFiling());
       await reachConfirm(t);
 
@@ -295,52 +279,50 @@ void main() {
       expect(fieldValue('destination'), 'Iloilo City');
       expect(fieldValue('contact-person'), 'Ana Cruz');
       expect(fieldValue('contact-number'), '09171234567');
-      expect(find.text('8:00 PM'), findsOneWidget);
-      expect(find.text('8:00 PM'), findsOneWidget);
-
+      expect(find.textContaining('9:00 PM'), findsOneWidget);
 
       await tapText(t, 'Next');
       expect(submitButton, findsOneWidget);
 
       await tapText(t, 'Prev');
       await tapText(t, 'Prev');
-      expect(
-        t
-            .widget<RadioGroup<PermitType>>(
-              find.byType(RadioGroup<PermitType>),
-            )
-            .groupValue,
-        PermitType.overnight,
-      );
+      expect(find.text('Permit Type'), findsOneWidget);
       expect(onPressedOf(t, 'Next'), isNotNull);
+
+      await tapText(t, 'Next');
+      expect(
+        find.text('${PermitType.overnight.label} Details', findRichText: true),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
-      'changing permit type clears previously chosen time and dates',
+      'changing permit type clears previously chosen weekend dates',
       (t) async {
         await pumpWizard(t, FakeFiling());
         await chooseType(t, 'Weekend');
         await tapText(t, 'Next');
-        await fillDetails(t, setDates: true, setTime: true);
-        expect(find.text('8:00 PM'), findsOneWidget);
+        await fillDetails(t, setDates: true);
+        expect(find.text('MM/DD/YYYY'), findsNothing);
 
+        // Go back to Step 1 (Type), switch to Overnight, then back to Weekend
         await tapText(t, 'Prev');
-        await chooseType(t, 'Late');
+        await chooseType(t, 'Overnight');
+        await chooseType(t, 'Weekend');
         await tapText(t, 'Next');
 
-        expect(find.text('Select time'), findsOneWidget);
-        expect(find.text('8:00 PM'), findsNothing);
-                expect(find.text('Select time'), findsOneWidget);
-        expect(find.text('8:00 PM'), findsNothing);
+        expect(find.text('MM/DD/YYYY'), findsOneWidget);
+        expect(onPressedOf(t, 'Next'), isNull);
       },
     );
+
 
     testWidgets('the summary displays entered details', (t) async {
       await pumpWizard(t, FakeFiling());
       await reachConfirm(t);
 
       for (final s in [
-        'Overnight',
+'Overnight',
         'Dental appointment',
         'Iloilo City',
         'Ana Cruz',
@@ -384,6 +366,7 @@ void main() {
       await tapText(t, 'Submit');
       expect(f.calls, hasLength(1));
       expect(f.calls.single.type, PermitType.weekend);
+      // Thursday Nov 19 -> coming Friday is Nov 20
       expect(f.calls.single.startDate, DateTime(2026, 11, 20));
     });
 
@@ -415,11 +398,11 @@ void main() {
       expect(onPressedOf(t, 'Submit'), isNotNull);
     });
 
-    testWidgets('back to home page link navigates to /home', (t) async {
+    testWidgets('app bar back button navigates to home', (t) async {
       await pumpWizard(t, FakeFiling());
-      await tapText(t, 'back to home page');
+      await t.tap(find.byKey(const Key('back')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('home')), findsOneWidget);
     });
   });
 }
-

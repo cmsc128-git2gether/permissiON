@@ -1,111 +1,132 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_app/features/presentation/shell/app_bottom_bar.dart';
-import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/theme/app_theme.dart';
-
-Future<GoRouter> pumpApp(WidgetTester t, {String initial = AppRoutes.home}) async {
-  final router = createRouter(initialLocation: initial);
-  addTearDown(router.dispose);
-  await t.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
-  await t.pumpAndSettle();
-  return router;
-}
-
-String pathOf(GoRouter r) => r.routerDelegate.currentConfiguration.uri.path;
 
 Finder tab(String name) => find.byKey(Key('tab-$name'));
 
-Color? iconColor(WidgetTester t, String name) => t
-    .widget<Icon>(find.descendant(of: tab(name), matching: find.byType(Icon)))
-    .color;
+Icon iconOf(WidgetTester t, String name) =>
+    t.widget<Icon>(find.descendant(of: tab(name), matching: find.byType(Icon)));
 
-final primary = AppTheme.light().colorScheme.primary;
+Text labelOf(WidgetTester t, String name) =>
+    t.widget<Text>(find.descendant(of: tab(name), matching: find.byType(Text)));
+
+final theme = AppTheme.light();
+final primary = theme.colorScheme.primary;
+final error = theme.colorScheme.error;
+
+Future<void> pumpBar(
+  WidgetTester t, {
+  BottomTab selected = BottomTab.home,
+  ValueChanged<BottomTab>? onSelect,
+  VoidCallback? onAdd,
+  bool isLate = false,
+  bool isClosed = false,
+}) async {
+  await t.pumpWidget(
+    MaterialApp(
+      theme: theme as ThemeData?,
+      home: Scaffold(
+        bottomNavigationBar: AppBottomBar(
+          selected: selected,
+          onSelect: onSelect ?? (_) {},
+          onAdd: onAdd ?? () {},
+          isLate: isLate,
+          isClosed: isClosed,
+        ),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+}
 
 void main() {
-  group('enabled tabs', () {
-    testWidgets('starts on Home with the bar visible', (t) async {
-      final r = await pumpApp(t);
-      expect(find.byKey(const Key('home-screen')), findsOneWidget);
-      expect(pathOf(r), AppRoutes.home);
-      expect(find.byType(AppBottomBar), findsOneWidget);
+  group('tabs', () {
+    testWidgets('renders Home and History tabs with active/inactive styling',
+        (t) async {
+      await pumpBar(t, selected: BottomTab.home);
+
+      expect(tab('home'), findsOneWidget);
+      expect(tab('history'), findsOneWidget);
+
+      // Home is selected
+      expect(iconOf(t, 'home').icon, Icons.home);
+      expect(iconOf(t, 'home').color, primary);
+      expect(labelOf(t, 'home').style?.fontWeight, FontWeight.w700);
+
+      // History is unselected
+      expect(iconOf(t, 'history').icon, Icons.history);
+      expect(iconOf(t, 'history').color, AppColors.ink.withValues(alpha: 0.6));
+      expect(labelOf(t, 'history').style?.fontWeight, FontWeight.w500);
     });
 
-    testWidgets('My Permits opens its screen and the bar stays', (t) async {
-      final r = await pumpApp(t);
-      await t.tap(tab('permits'));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('permits-screen')), findsOneWidget);
-      expect(pathOf(r), AppRoutes.permits);
-      expect(find.byType(AppBottomBar), findsOneWidget);
+    testWidgets('highlights History when selected', (t) async {
+      await pumpBar(t, selected: BottomTab.history);
+
+      expect(iconOf(t, 'history').color, primary);
+      expect(labelOf(t, 'history').style?.fontWeight, FontWeight.w700);
+
+      expect(iconOf(t, 'home').icon, Icons.home_outlined);
+      expect(iconOf(t, 'home').color, AppColors.ink.withValues(alpha: 0.6));
     });
 
-    testWidgets('Home opens its screen again', (t) async {
-      await pumpApp(t);
-      await t.tap(tab('permits'));
+    testWidgets('tapping tabs invokes onSelect with the tapped tab', (t) async {
+      BottomTab? tapped;
+      await pumpBar(t, onSelect: (tab) => tapped = tab);
+
+      await t.tap(tab('history'));
       await t.pumpAndSettle();
+      expect(tapped, BottomTab.history);
+
       await t.tap(tab('home'));
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    });
-  });
-
-  group('disabled tabs', () {
-    for (final name in ['notifications', 'profile']) {
-      testWidgets('$name does not navigate', (t) async {
-        final r = await pumpApp(t);
-        await t.tap(tab(name));
-        await t.pumpAndSettle();
-        expect(pathOf(r), AppRoutes.home);
-        expect(find.byKey(const Key('home-screen')), findsOneWidget);
-        expect(find.byKey(Key('$name-screen')), findsNothing);
-      });
-
-      testWidgets('$name has no tap handler', (t) async {
-        await pumpApp(t);
-        final ink = t.widget<InkWell>(
-            find.descendant(of: tab(name), matching: find.byType(InkWell)));
-        expect(ink.onTap, isNull);
-      });
-    }
-
-    testWidgets('Notifications route shows its placeholder', (t) async {
-      await pumpApp(t, initial: AppRoutes.notifications);
-      expect(find.byKey(const Key('notifications-screen')), findsOneWidget);
-    });
-
-    testWidgets('Profile route shows its placeholder', (t) async {
-      await pumpApp(t, initial: AppRoutes.profile);
-      expect(find.byKey(const Key('profile-screen')), findsOneWidget);
+      expect(tapped, BottomTab.home);
     });
   });
 
   group('"+" button', () {
-    testWidgets('opens the new permit placeholder without the bar', (t) async {
-      await pumpApp(t); // this line was commented out, so nothing was on screen
-      await t.tap(find.byKey(const Key('tab-add')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('new-permit-screen')), findsOneWidget);
-      expect(find.byType(AppBottomBar), findsNothing);
-    });
+    testWidgets('has an accessible tooltip, visible label, and calls onAdd',
+        (t) async {
+      var addCalls = 0;
+      await pumpBar(t, onAdd: () => addCalls++);
 
-    testWidgets('going back returns to the tab you were on', (t) async {
-      final r = await pumpApp(t);
-      await t.tap(tab('permits'));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('tab-add')));
-      await t.pumpAndSettle();
-      r.pop(); // the placeholder has no app bar, so there is no back button to tap
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('permits-screen')), findsOneWidget);
-      expect(find.byType(AppBottomBar), findsOneWidget);
-    });
-
-    testWidgets('has an accessible label', (t) async {
-      await pumpApp(t);
       expect(find.byTooltip('File new permit'), findsOneWidget);
       expect(find.text('File new permit'), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('tab-add')));
+      await t.pumpAndSettle();
+      expect(addCalls, 1);
+    });
+
+    testWidgets('is disabled and grey when isClosed is true', (t) async {
+      var addCalls = 0;
+      await pumpBar(t, isClosed: true, onAdd: () => addCalls++);
+
+      final fab = t.widget<Material>(find.byKey(const Key('tab-add')));
+      expect(fab.color, Colors.grey.shade400);
+
+      await t.tap(find.byKey(const Key('tab-add')));
+      await t.pumpAndSettle();
+      expect(addCalls, 0);
+    });
+
+    testWidgets('shows error border when isLate is true and not closed',
+        (t) async {
+      await pumpBar(t, isLate: true, isClosed: false);
+
+      final fab = t.widget<Material>(find.byKey(const Key('tab-add')));
+      final shape = fab.shape as CircleBorder;
+      expect(shape.side.color, error);
+      expect(shape.side.width, 3);
+    });
+
+    testWidgets('omits error border when both isLate and isClosed are true',
+        (t) async {
+      await pumpBar(t, isLate: true, isClosed: true);
+
+      final fab = t.widget<Material>(find.byKey(const Key('tab-add')));
+      final shape = fab.shape as CircleBorder;
+      expect(shape.side, BorderSide.none);
     });
   });
 }
