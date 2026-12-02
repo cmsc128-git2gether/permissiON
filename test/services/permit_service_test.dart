@@ -584,8 +584,9 @@ void main() {
     test('ignores permits with other statuses', () async {
       await savePermit(createMockPermit(id: 'p1', userId: 'user1', status: PermitStatus.active));
       await savePermit(createMockPermit(id: 'p2', userId: 'user1', status: PermitStatus.pending));
-      // Add any other statuses you have, e.g. completed / rejected / cancelled.
-
+      await savePermit(createMockPermit(id: 'p3', userId: 'user1', status: PermitStatus.completed));
+      await savePermit(createMockPermit(id: 'p4', userId: 'user1', status: PermitStatus.cancelled));
+      
       await expectLater(permitService.countActivePermits('user1'), emits(1));
     });
 
