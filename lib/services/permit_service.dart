@@ -258,4 +258,9 @@ Future<void> submitCheckinCode(String userId, String permitId, String code) asyn
   throw UnimplementedError('submitCheckinCode');
 }
 
+// Counts ACTIVE and OVERDUE permits of user
+Future<int> countActivePermits() async {
+  throw UnimplementedError('countActivePermits is not yet implemented');
+}
+
 }
