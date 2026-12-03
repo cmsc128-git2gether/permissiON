@@ -3,125 +3,188 @@ import 'package:permission_app/theme/app_theme.dart';
 
 enum BottomTab {
   home('Home', Icons.home_outlined, Icons.home),
-  permits('My Permits', Icons.description_outlined, Icons.description),
-  notifications('Notifications', Icons.notifications_outlined, Icons.notifications,
-      enabled: false),
-  profile('Profile', Icons.person_outline, Icons.person, enabled: false);
+  history('History', Icons.history, Icons.history);
 
-  const BottomTab(this.label, this.icon, this.activeIcon, {this.enabled = true});
+  const BottomTab(this.label, this.icon, this.activeIcon);
 
   final String label;
   final IconData icon;
   final IconData activeIcon;
-  final bool enabled;
 }
 
-/// Home, My Permits, "+", Notifications, Profile.
+/// Home, History, with a floating "+" action button in the center.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
     required this.selected,
     required this.onSelect,
     required this.onAdd,
+    this.isLate = false,
+    this.isClosed = false,
   });
+
+  static const double _barHeight = 64;
+  static const double _fabSize = 56;
+  // How far the button sits above the top edge of the bar.
+  static const double _fabLift = 24;
 
   final BottomTab selected;
   final ValueChanged<BottomTab> onSelect;
   final VoidCallback onAdd;
+  final bool isClosed;
+  final bool isLate;
 
   Widget _tab(BottomTab t) => Expanded(
         child: _TabItem(
           key: Key('tab-${t.name}'),
           tab: t,
           selected: t == selected,
-          onTap: t.enabled ? () => onSelect(t) : null,
+          onTap: () => onSelect(t),
         ),
       );
 
   @override
-  Widget build(BuildContext context) => Material(
-        elevation: 8,
-        color: AppColors.brandPink,
-        child: SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              _tab(BottomTab.home),
-              _tab(BottomTab.permits),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton.filled(
-                      key: const Key('tab-add'),
-                      tooltip: 'File new permit',
-                      onPressed: onAdd,
-                      icon: const Icon(Icons.add),
-                      style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'File new permit',
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        // The bar itself. The top padding makes room for the button inside the
+        // Stack's bounds; taps outside a Stack's bounds are not delivered, so
+        // a button that sticks out of the Stack can't be tapped on that part.
+        Padding(
+          padding: const EdgeInsets.only(top: _fabLift),
+          child: DecoratedBox(
+          // Material's own elevation shadow falls downward, so it's barely
+          // visible on a bottom bar. This one is cast upward.
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, -3),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.white,
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: _barHeight,
+                child: Row(children: [
+                  _tab(BottomTab.home),
+                  // Empty slot under the floating button.
+                  const Expanded(child: SizedBox.shrink()),
+                  _tab(BottomTab.history),
+                ]),
+              ),
+            ),
+          ),
+        )),
+
+        // Floating action button + label, overlapping the top edge.
+        Positioned(
+          top: 0,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Semantics(
+              button: true,
+              label: 'File new permit',
+              excludeSemantics: true,
+              child: Tooltip(
+                message: 'File new permit',
+                child: Material(
+                  key: const Key('tab-add'),
+                  color: isClosed ? Colors.grey.shade400 : theme.colorScheme.primary,
+                  shape: CircleBorder(
+                    side: isLate && !isClosed
+                        ? BorderSide(color: theme.colorScheme.error, width: 3)
+                        : BorderSide.none,
+                  ),
+                  elevation: 6,
+                  shadowColor: Colors.black54,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: isClosed ? null : onAdd,
+                    child: SizedBox(
+                      width: _fabSize,
+                      height: _fabSize,
+                      child: Icon(
+                        Icons.add,
+                        size: 30,
+                        color: theme.colorScheme.onPrimary,
                       ),
                     ),
-                  ]),
+                  ),
                 ),
               ),
-              _tab(BottomTab.notifications),
-              _tab(BottomTab.profile),
-            ]),
-          ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'File new permit',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+          ]),
         ),
-      );
+      ],
+    );
+  }
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({super.key, required this.tab, required this.selected, required this.onTap});
+  const _TabItem({
+    super.key,
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
 
   final BottomTab tab;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = selected
         ? theme.colorScheme.primary
-        : tab.enabled
-            ? AppColors.ink
-            : AppColors.ink.withValues(alpha: 0.38);
+        : AppColors.ink.withValues(alpha: 0.6);
 
     return Semantics(
       button: true,
       selected: selected,
-      enabled: tab.enabled,
       label: tab.label,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(selected ? tab.activeIcon : tab.icon, color: color),
-            const SizedBox(height: 2),
-            Text(
-              tab.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(selected ? tab.activeIcon : tab.icon, color: color),
+              const SizedBox(height: 2),
+              Text(
+                tab.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: color,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
