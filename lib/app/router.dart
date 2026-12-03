@@ -4,18 +4,19 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:permission_app/services/permit_service.dart';
+import 'package:permission_app/features/presentation/admin/admin_permit_logs_screen.dart';
 // Only the student routes are needed. `show` also avoids a name clash,
 // since app_router.dart has its own createRouter.
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
 
 // File imports
 import '../features/presentation/auth_notifier.dart';
-import '../features/presentation/admin_dashboard.dart';
 import '../features/presentation/dormer_dashboard.dart';
 import '../features/presentation/login_screen.dart';
-import '../features/presentation/admin_permit_history_screen.dart';
+import '../features/presentation/admin/admin_permit_history_screen.dart';
 import '../features/presentation/admin/admin_shell.dart';
 import '../features/authentication/data/auth_repository.dart';
+
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
 //
@@ -100,12 +101,11 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
         routes: [
           GoRoute(
             path: '/admin/permit-logs',
-            builder: (_, _) =>
-                const AdminDashboardScreen(), // temporary until PermitLogsPage exists
+            builder: (_, _) => const PermitLogsScreen(),
           ),
           GoRoute(
-            path: '/admin/permit-history',
-            builder: (context, state) => const AdminPermitHistoryScreen(),
+            path: '/admin',
+            builder: (context, _) => const PermitLogsScreen(),
           ),
         ],
       ),
