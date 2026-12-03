@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:clock/clock.dart'; // injects clock
 import '../models/data_enums.dart';
@@ -135,8 +136,9 @@ class PermitService {
         throw StateError('Permit $permitId does not exist');
       }
       // non-ACTIVE permit
-      if (snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-        throw StateError('Only ACTIVE permits can have a recorded time-in.');
+      if (snapshot.data()!['permit_status'] != PermitStatus.active.value &&
+          snapshot.data()!['permit_status'] != PermitStatus.overdue.value) {
+        throw StateError('Only ACTIVE or OVERDUE permits can have a recorded time-in.');
       }
       // already has a time-in
       if (snapshot.data()!['actual_time_in'] != null) {
@@ -244,8 +246,26 @@ class PermitService {
 /// stored in checkin_codes/{permitId}, replacing any older one.
 /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
 Future<String> generateCheckinCode(String adminId, String permitId) async {
-  // TODO(BE-6)
-  throw UnimplementedError('generateCheckinCode');
+  final code = Random.secure().nextInt(1000000).toString().padLeft(6, '0');
+  await _db.runTransaction((tx) async {
+    final permit = await tx.get(_permits.doc(permitId));
+    final data = permit.data();
+    if (data == null ||
+        (data['permit_status'] != PermitStatus.active.value &&
+         data['permit_status'] != PermitStatus.overdue.value) ||
+        data['actual_time_in'] != null) {
+      throw StateError('Permit is not eligible for check-in');
+    }
+    tx.set(_db.collection('checkin_codes').doc(permitId), {
+      'code': code,
+      'generated_by': adminId,
+      'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
+      'code_status': null,
+      'checkin_at': null,
+      'checkin_by': null,
+    });
+  });
+  return code;
 }
 
 /// Student submits the code; the rules compare it and stamp the time.
