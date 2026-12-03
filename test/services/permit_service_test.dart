@@ -626,7 +626,10 @@ void main() {
           .update({'permit_status': PermitStatus.pending.value});
 
       await expectation;
-  group('AS5 / AS2 check-in regression', () {
+       });
+     });
+  
+   group('AS5 / AS2 check-in regression', () {
     final now = DateTime.utc(2026, 12, 1, 12);
     Future<void> seed(PermitStatus status, {bool returned = false}) async {
       await db.collection('permits').doc('p').set({
@@ -634,16 +637,18 @@ void main() {
         'actual_time_in': returned ? Timestamp.fromDate(now) : null,
       });
     }
+
     test('recordTimeIn completes OVERDUE and rejects duplicate return', () async {
       await seed(PermitStatus.overdue);
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p');
-        await expectLater(permitService.recordTimeIn('p'), throwsStateError);
+        await permitService.recordTimeIn('p', 'admin1');
+        await expectLater(permitService.recordTimeIn('p', 'admin1'), throwsStateError);
       });
       final data = (await db.collection('permits').doc('p').get()).data()!;
       expect(data['permit_status'], 'COMPLETED');
       expect(data['actual_time_in'], Timestamp.fromDate(now));
     });
+
     for (final status in [PermitStatus.active, PermitStatus.overdue]) {
       test('generates and replaces six-digit code for ${status.value}', () async {
         await seed(status);
@@ -662,6 +667,7 @@ void main() {
         expect(data.containsKey('old_field'), isFalse);
       });
     }
+
     test('code generation rejects missing, ineligible and returned permits', () async {
       await expectLater(permitService.generateCheckinCode('admin1', 'missing'), throwsStateError);
       for (final status in PermitStatus.values.where((s) => s != PermitStatus.active && s != PermitStatus.overdue)) {
