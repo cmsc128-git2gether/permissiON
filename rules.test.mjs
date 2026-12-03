@@ -8,7 +8,7 @@ import {
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
   collection, getDocs, query, where, orderBy,
-  serverTimestamp, Timestamp, setLogLevel,
+  serverTimestamp, Timestamp, setLogLevel, writeBatch,
 } from 'firebase/firestore';
 
 setLogLevel('silent'); // hides the noisy PERMISSION_DENIED logs from expected failures
@@ -289,6 +289,29 @@ test('admin can delete a permit; student cannot', async () => {
   await assertSucceeds(deleteDoc(doc(as('admin1'), 'permits/pPending')));
 });
 
+test('admin can change the four allowed fields', async () => {
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
+    permit_status: 'COMPLETED',
+    actual_time_in: Timestamp.fromDate(new Date(Date.now() - 60_000)),
+    time_in_recorded_by: 'admin1',
+    approved_by: 'admin1',
+  }));
+});
+
+test('admin cannot change user_id', async () => {
+  await assertFails(updateDoc(doc(as('admin1'), 'permits/pPending'), { user_id: 'student2' }));
+});
+
+test('admin cannot change type or other fields', async () => {
+  await assertFails(updateDoc(doc(as('admin1'), 'permits/pPending'), { type: 'WEEKEND' }));
+});
+
+test('admin cannot change an allowed field together with a forbidden one', async () => {
+  await assertFails(updateDoc(doc(as('admin1'), 'permits/pPending'), {
+    permit_status: 'ACTIVE', user_id: 'student2',
+  }));
+});
+
 //=== PERMITS: STUDENT CANCEL ===
 test('student can cancel own PENDING permit', async () => {
   await assertSucceeds(updateDoc(doc(as('student1'), 'permits/pPending'), { permit_status: 'CANCELLED' }));
@@ -350,7 +373,7 @@ test('admin can create a code for an ACTIVE permit', async () => {
   }));
 });
 
-test('admin cannot create a code for a non-ACTIVE permit', async () => {
+test('admin cannot create a code for a PENDING permit', async () => {
   await assertFails(setDoc(doc(as('admin1'), 'checkin_codes/pPending'), {
     code_status: null, checkin_at: null, checkin_by: null, expires_at: hours(1),
   }));
@@ -416,7 +439,7 @@ test('scan cannot also change expires_at', async () => {
   }));
 });
 
-test('cannot scan a code whose permit is no longer ACTIVE', async () => {
+test('cannot scan a code whose permit is CANCELLED', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await updateDoc(doc(ctx.firestore(), 'permits/pActive'), { permit_status: 'CANCELLED' });
   });
@@ -458,7 +481,7 @@ test('student cannot write a delinquency log', async () => {
 });
 
 //=== PROTOTYPE PATHS (rules issue) ===
-// What the app writes when a student files a permit, including the
+// The payload the app writes when a student files a permit, including the
 // newer fields (surname, given_name, floor, is_late_filing, late_filing_reason)
 const appPermit = (overrides = {}) => ({
   user_id: 'student1',
@@ -468,7 +491,7 @@ const appPermit = (overrides = {}) => ({
   floor: 2,
   permit_type: 'LATE',
   destination: 'Iloilo City',
-  purpose: 'Org Meeting',
+  purpose: 'Birthday Party',
   emergency_contact_person: 'Maria Dela Cruz',
   emergency_contact_num: '09171234567',
   expected_time_in: Timestamp.fromDate(hours(8)),
@@ -536,4 +559,117 @@ test('student cannot change their own PENDING permit to DENIED', async () => {
   await assertFails(updateDoc(doc(as('student1'), 'permits/pPending'), {
     permit_status: 'DENIED',
   }));
+});
+
+//=== OVERDUE PERMITS ===
+// Marks a seeded permit as OVERDUE without going through the rules
+const makeOverdue = (id) =>
+  env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), `permits/${id}`), { permit_status: 'OVERDUE' });
+  });
+
+test('admin changes an ACTIVE permit to OVERDUE', async () => {
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
+    permit_status: 'OVERDUE',
+  }));
+});
+
+test('student cannot change their own ACTIVE permit to OVERDUE', async () => {
+  await assertFails(updateDoc(doc(as('student1'), 'permits/pActive'), {
+    permit_status: 'OVERDUE',
+  }));
+});
+
+test('admin can create a check-in code for an OVERDUE permit', async () => {
+  await makeOverdue('pActiveNoCode');
+  await assertSucceeds(setDoc(doc(as('admin1'), 'checkin_codes/pActiveNoCode'), {
+    code_status: null, checkin_at: null, checkin_by: null, expires_at: hours(1),
+  }));
+});
+
+test('owner can scan a code whose permit is OVERDUE', async () => {
+  await makeOverdue('pActive');
+  await assertSucceeds(scan('student1'));
+});
+
+test('student completes an OVERDUE permit after a DONE code with matching time', async () => {
+  await makeOverdue('pDone');
+  await assertSucceeds(updateDoc(doc(as('student1'), 'permits/pDone'), { permit_status: 'COMPLETED' }));
+});
+
+test('student cannot complete an OVERDUE permit when the code is not DONE', async () => {
+  await makeOverdue('pActive');
+  await assertFails(updateDoc(doc(as('student1'), 'permits/pActive'), { permit_status: 'COMPLETED' }));
+});
+
+test('another student cannot scan the code of an OVERDUE permit', async () => {
+  await makeOverdue('pActive');
+  await assertFails(scan('student2'));
+});
+
+test('admin can complete an OVERDUE permit with manual time-in', async () => {
+  await makeOverdue('pActive');
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
+    actual_time_in: Timestamp.fromDate(TIME_IN), permit_status: 'COMPLETED',
+  }));
+test('admin can record time-in for an OVERDUE permit', async () => {
+  await makeOverdue('pActive');
+
+  await assertSucceeds(
+    updateDoc(doc(as('admin1'), 'permits/pActive'), {
+      actual_time_in: Timestamp.fromDate(TIME_IN),
+    })
+  );
+});
+
+test('cannot scan an expired code for an OVERDUE permit', async () => {
+  await makeOverdue('pExpired');
+  await assertFails(scan('student1', 'pExpired'));
+});
+
+test('an OVERDUE permit code cannot be scanned twice', async () => {
+  await makeOverdue('pActive');
+  await assertSucceeds(scan('student1'));
+  await assertFails(scan('student1'));
+});
+
+test('admin can atomically mark overdue and write delinquency', async () => {
+  const db = as('admin1');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'permits/pActive'), {permit_status: 'OVERDUE'});
+  batch.set(doc(db, 'delinquency_logs/pActive_overdue'), {
+    user_id: 'student1', permit_id: 'pActive', delinquency_reason: 'OVERDUE',
+  });
+  await assertSucceeds(batch.commit());
+});
+
+//=== ROOM CHECKS ===
+
+const roomMark = (overrides = {}) => ({
+  user_id: 'student1', date: '2026-12-01', present: false,
+  has_permit: false, checked_by: 'admin1', checked_at: serverTimestamp(),
+  ...overrides,
+});
+
+const roomPath = 'room_checks/2026-12-01_student1';
+test('admin can mark and correct room attendance', async () => {
+  const ref = doc(as('admin1'), roomPath);
+  await assertSucceeds(setDoc(ref, roomMark()));
+  await assertSucceeds(setDoc(ref, roomMark({present: true})));
+  await assertSucceeds(getDoc(ref));
+});
+
+test('student cannot write room attendance', async () => {
+  await assertFails(setDoc(doc(as('student1'), roomPath), roomMark()));
+});
+
+test('room check rejects spoofed admin and timestamp', async () => {
+  const ref = doc(as('admin1'), roomPath);
+  await assertFails(setDoc(ref, roomMark({checked_by: 'admin2'})));
+  await assertFails(setDoc(ref, roomMark({checked_at: hours(-1)})));
+});
+
+test('room check rejects mismatched document ID', async () => {
+  await assertFails(setDoc(doc(as('admin1'), 'room_checks/wrong'), roomMark()));
+});
 });
