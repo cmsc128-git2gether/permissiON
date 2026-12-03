@@ -180,6 +180,21 @@ service cloud.firestore {
       // cannot be deleted
       allow delete: if false;
     }
+    // Room attendance is admin-only; corrections overwrite the same document.
+    match /room_checks/{checkId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['user_id', 'date', 'present', 'has_permit', 'checked_by', 'checked_at'])
+        && request.resource.data.keys().hasOnly(['user_id', 'date', 'present', 'has_permit', 'checked_by', 'checked_at'])
+        && request.resource.data.user_id is string
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && checkId == request.resource.data.date + '_' + request.resource.data.user_id
+        && request.resource.data.present is bool
+        && request.resource.data.has_permit is bool
+        && request.resource.data.checked_by == request.auth.uid
+        && request.resource.data.checked_at == request.time;
+    }
     match /delinquency_logs/{logId} {
       // allows read by owner and admin
       allow read: if isAuthenticated() 

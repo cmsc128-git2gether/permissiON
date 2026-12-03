@@ -8,7 +8,7 @@ import {
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
   collection, getDocs, query, where, orderBy,
-  serverTimestamp, Timestamp, setLogLevel,
+  serverTimestamp, Timestamp, setLogLevel, writeBatch,
 } from 'firebase/firestore';
 
 setLogLevel('silent'); // hides the noisy PERMISSION_DENIED logs from expected failures
@@ -607,6 +607,11 @@ test('another student cannot scan the code of an OVERDUE permit', async () => {
   await assertFails(scan('student2'));
 });
 
+test('admin can complete an OVERDUE permit with manual time-in', async () => {
+  await makeOverdue('pActive');
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
+    actual_time_in: Timestamp.fromDate(TIME_IN), permit_status: 'COMPLETED',
+  }));
 test('admin can record time-in for an OVERDUE permit', async () => {
   await makeOverdue('pActive');
 
@@ -626,4 +631,45 @@ test('an OVERDUE permit code cannot be scanned twice', async () => {
   await makeOverdue('pActive');
   await assertSucceeds(scan('student1'));
   await assertFails(scan('student1'));
+});
+
+test('admin can atomically mark overdue and write delinquency', async () => {
+  const db = as('admin1');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'permits/pActive'), {permit_status: 'OVERDUE'});
+  batch.set(doc(db, 'delinquency_logs/pActive_overdue'), {
+    user_id: 'student1', permit_id: 'pActive', delinquency_reason: 'OVERDUE',
+  });
+  await assertSucceeds(batch.commit());
+});
+
+//=== ROOM CHECKS ===
+
+const roomMark = (overrides = {}) => ({
+  user_id: 'student1', date: '2026-12-01', present: false,
+  has_permit: false, checked_by: 'admin1', checked_at: serverTimestamp(),
+  ...overrides,
+});
+
+const roomPath = 'room_checks/2026-12-01_student1';
+test('admin can mark and correct room attendance', async () => {
+  const ref = doc(as('admin1'), roomPath);
+  await assertSucceeds(setDoc(ref, roomMark()));
+  await assertSucceeds(setDoc(ref, roomMark({present: true})));
+  await assertSucceeds(getDoc(ref));
+});
+
+test('student cannot write room attendance', async () => {
+  await assertFails(setDoc(doc(as('student1'), roomPath), roomMark()));
+});
+
+test('room check rejects spoofed admin and timestamp', async () => {
+  const ref = doc(as('admin1'), roomPath);
+  await assertFails(setDoc(ref, roomMark({checked_by: 'admin2'})));
+  await assertFails(setDoc(ref, roomMark({checked_at: hours(-1)})));
+});
+
+test('room check rejects mismatched document ID', async () => {
+  await assertFails(setDoc(doc(as('admin1'), 'room_checks/wrong'), roomMark()));
+});
 });
