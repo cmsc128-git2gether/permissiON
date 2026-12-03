@@ -11,7 +11,6 @@ import 'package:permission_app/router/app_router.dart' show studentRoutes;
 
 // File imports
 import '../features/presentation/auth_notifier.dart';
-import '../features/presentation/admin/admin_dashboard.dart';
 import '../features/presentation/dormer_dashboard.dart';
 import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';
