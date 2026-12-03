@@ -21,6 +21,8 @@ class PermitTable extends StatelessWidget {
           constraints: BoxConstraints(minWidth: c.maxWidth),
           child: SingleChildScrollView(
             child: DataTable(
+              dataRowMinHeight: 48,
+              dataRowMaxHeight: double.infinity,
               border: TableBorder.all(color: const Color(0xFF9A9A9A)),
               headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6E6EA)),
               headingTextStyle: const TextStyle(
@@ -69,20 +71,23 @@ DataRow _permitRow(
         : null,
     cells: [
       DataCell(
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(item.fullName),
-            if (item.isLateFiling) ...[
-              Chip(
-                label: const Text('Late filing'),
-                backgroundColor: Colors.amber.shade200,
-                visualDensity: VisualDensity.compact,
-              ),
-              Text(item.lateFilingReasonOrDefault),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.fullName),
+              if (item.isLateFiling) ...[
+                Chip(
+                  label: const Text('Late filing'),
+                  backgroundColor: Colors.amber.shade200,
+                  visualDensity: VisualDensity.compact,
+                ),
+                Text(item.lateFilingReasonOrDefault),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       DataCell(Text(item.roomNum)),
