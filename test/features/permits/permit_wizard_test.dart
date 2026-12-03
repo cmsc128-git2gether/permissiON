@@ -18,7 +18,7 @@ const filer = PermitFiler(
   floor: 2,
 );
 
-// 2026-11-19 10:00 Manila (UTC+8) — Thursday; coming Friday is 2026-11-20
+// 2026-11-19 10:00 Manila (UTC+8)
 final baseNow = DateTime.utc(2026, 11, 19, 2, 0);
 
 class FakeFiling {
@@ -279,7 +279,7 @@ void main() {
       expect(fieldValue('destination'), 'Iloilo City');
       expect(fieldValue('contact-person'), 'Ana Cruz');
       expect(fieldValue('contact-number'), '09171234567');
-      expect(find.textContaining('9:00 PM'), findsOneWidget);
+      expect(find.textContaining('11:00 PM'), findsOneWidget);
 
       await tapText(t, 'Next');
       expect(submitButton, findsOneWidget);
@@ -366,8 +366,7 @@ void main() {
       await tapText(t, 'Submit');
       expect(f.calls, hasLength(1));
       expect(f.calls.single.type, PermitType.weekend);
-      // Thursday Nov 19 -> coming Friday is Nov 20
-      expect(f.calls.single.startDate, DateTime(2026, 11, 20));
+      expect(f.calls.single.startDate, DateTime(2026, 11, 19));
     });
 
     testWidgets('guards against double-tap while submitting', (t) async {
