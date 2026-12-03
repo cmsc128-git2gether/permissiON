@@ -99,11 +99,17 @@ service cloud.firestore {
 
       // allows update for admin status but not owner
       allow update: if (isAdmin()
-        && isAuthenticated()
-        && request.resource.data.user_id == resource.data.user_id
-        && request.resource.data.permit_status in 
-        ['PENDING', 'ACTIVE', 'CANCELLED', 'DENIED', 'COMPLETED', 'OVERDUE'])
-        
+      // can only change these following keys
+      && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['actual_time_in', 'time_in_recorded_by', 'permit_status', 'approved_by', 'approved_at', 'disapproval_reason'])
+      && request.resource.data.permit_status in
+         ['PENDING', 'ACTIVE', 'CANCELLED', 'DENIED', 'COMPLETED', 'OVERDUE']
+      // recorded admin for approval and time in record should match admin_id of the logged in user
+      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['approved_by'])
+          || request.resource.data.approved_by == request.auth.uid || request.resource.data.approved_by == null)
+      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['time_in_recorded_by'])
+          || request.resource.data.time_in_recorded_by == request.auth.uid || request.resource.data.time_in_recorded_by == null))
+
         // allows permit owner to cancel a pending or an active permit
         || (isEndUser()
         && resource.data.user_id == request.auth.uid

@@ -410,7 +410,23 @@ void main() {
 
       // run the service with the clock frozen at `now`
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p1', at: timeIn);
+        await permitService.recordTimeIn('p1', 'admin1', at: timeIn);
+      });
+
+      final data = (await db.collection('permits').doc('p1').get()).data()!;
+
+      expect(data['permit_status'], PermitStatus.completed.value);
+      expect(parseTimestamp(data['actual_time_in']), timeIn);
+    });
+
+    test('OVERDUE PERMIT can be completed manually with actual_time_in', () async {
+      final samplePermit =
+          createMockPermit(id: 'p1', userId: 'user_123', status: PermitStatus.overdue);
+      await db.collection('permits').doc('p1').set(samplePermit.toFirestore());
+
+      // run the service with the clock frozen at `now`
+      await withClock(Clock.fixed(now), () async {
+        await permitService.recordTimeIn('p1', 'admin1', at: timeIn);
       });
 
       final data = (await db.collection('permits').doc('p1').get()).data()!;
@@ -426,7 +442,7 @@ void main() {
 
       // run the service with the clock frozen at `now`
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p1');
+        await permitService.recordTimeIn('p1', 'admin1');
       });
 
       final data = (await db.collection('permits').doc('p1').get()).data()!;
@@ -440,7 +456,7 @@ void main() {
       await db.collection('permits').doc('p1').set(p.toFirestore());
 
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p1', at: now);
+        await permitService.recordTimeIn('p1', 'admin1', at: now);
       });
 
       final data = (await db.collection('permits').doc('p1').get()).data()!;
@@ -453,7 +469,7 @@ void main() {
 
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          () => permitService.recordTimeIn('p1', at: now.add(const Duration(hours: 1))),
+          () => permitService.recordTimeIn('p1', 'admin1', at: now.add(const Duration(hours: 1))),
           throwsArgumentError,
         );
       });
@@ -466,20 +482,20 @@ void main() {
     test('throws StateError for a missing permit', () async {
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          permitService.recordTimeIn('does_not_exist'),
+          permitService.recordTimeIn('does_not_exist', 'does_not_exist'),
           throwsStateError,
         );
       });
     });
 
-    test('throws StateError for a PENDING permit', () async {
+    test('throws StateError for a non-ACTIVE or non-OVERDUE permit', () async {
       final pending =
           createMockPermit(id: 'p2', userId: 'user_123', status: PermitStatus.pending);
       await db.collection('permits').doc('p2').set(pending.toFirestore());
 
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          permitService.recordTimeIn('p2'),
+          permitService.recordTimeIn('p2', 'admin1',),
           throwsStateError,
         );
       });
@@ -495,10 +511,17 @@ void main() {
 
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          permitService.recordTimeIn('p3'),
+          permitService.recordTimeIn('p3', 'admin1'),
           throwsStateError,
         );
       });
+    });
+
+    test('PENDING permit cannot have a time-in', () async {
+      final p = createMockPermit(id: 'p2', userId: 'user_123', status: PermitStatus.pending);
+      await db.collection('permits').doc('p2').set(p.toFirestore());
+
+      await expectLater(permitService.recordTimeIn('p2', 'admin1', at: timeIn), throwsStateError);
     });
   });
 
@@ -541,7 +564,72 @@ void main() {
       expect(list.map((p) => p.id), ['c', 'b']);
     });
   });
-  group('AS5 / AS2 check-in regression', () {
+
+  group('countActivePermits', () {
+    Future<void> savePermit(PermitModel permit) {
+      return db.collection('permits').doc(permit.id).set(permit.toFirestore());
+    }
+
+    test('emits 0 when the user has no permits', () async {
+      await expectLater(permitService.countActivePermits('user1'), emits(0));
+    });
+
+    test('counts active and overdue permits', () async {
+      await savePermit(createMockPermit(id: 'p1', userId: 'user1', status: PermitStatus.active));
+      await savePermit(createMockPermit(id: 'p2', userId: 'user1', status: PermitStatus.overdue));
+
+      await expectLater(permitService.countActivePermits('user1'), emits(2));
+    });
+
+    test('ignores permits with other statuses', () async {
+      await savePermit(createMockPermit(id: 'p1', userId: 'user1', status: PermitStatus.active));
+      await savePermit(createMockPermit(id: 'p2', userId: 'user1', status: PermitStatus.pending));
+      await savePermit(createMockPermit(id: 'p3', userId: 'user1', status: PermitStatus.completed));
+      await savePermit(createMockPermit(id: 'p4', userId: 'user1', status: PermitStatus.cancelled));
+      
+      await expectLater(permitService.countActivePermits('user1'), emits(1));
+    });
+
+    test("ignores other users' permits", () async {
+      await savePermit(createMockPermit(id: 'p1', userId: 'user1', status: PermitStatus.active));
+      await savePermit(createMockPermit(id: 'p2', userId: 'user2', status: PermitStatus.active));
+      await savePermit(createMockPermit(id: 'p3', userId: 'user2', status: PermitStatus.overdue));
+
+      await expectLater(permitService.countActivePermits('user1'), emits(1));
+      await expectLater(permitService.countActivePermits('user2'), emits(2));
+    });
+
+    test('updates when a matching permit is added', () async {
+      final expectation = expectLater(
+        permitService.countActivePermits('user1'),
+        emitsInOrder([0, 1]),
+      );
+
+      await Future<void>.delayed(Duration.zero);
+      await savePermit(createMockPermit(id: 'p1', userId: 'user1', status: PermitStatus.active));
+
+      await expectation;
+    });
+
+    test('updates when a permit leaves the active/overdue set', () async {
+      await savePermit(createMockPermit(id: 'p1', userId: 'user1', status: PermitStatus.active));
+
+      final expectation = expectLater(
+        permitService.countActivePermits('user1'),
+        emitsInOrder([1, 0]),
+      );
+
+      await Future<void>.delayed(Duration.zero);
+      await db
+          .collection('permits')
+          .doc('p1')
+          .update({'permit_status': PermitStatus.pending.value});
+
+      await expectation;
+       });
+     });
+  
+   group('AS5 / AS2 check-in regression', () {
     final now = DateTime.utc(2026, 12, 1, 12);
     Future<void> seed(PermitStatus status, {bool returned = false}) async {
       await db.collection('permits').doc('p').set({
@@ -549,16 +637,18 @@ void main() {
         'actual_time_in': returned ? Timestamp.fromDate(now) : null,
       });
     }
+
     test('recordTimeIn completes OVERDUE and rejects duplicate return', () async {
       await seed(PermitStatus.overdue);
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p');
-        await expectLater(permitService.recordTimeIn('p'), throwsStateError);
+        await permitService.recordTimeIn('p', 'admin1');
+        await expectLater(permitService.recordTimeIn('p', 'admin1'), throwsStateError);
       });
       final data = (await db.collection('permits').doc('p').get()).data()!;
       expect(data['permit_status'], 'COMPLETED');
       expect(data['actual_time_in'], Timestamp.fromDate(now));
     });
+
     for (final status in [PermitStatus.active, PermitStatus.overdue]) {
       test('generates and replaces six-digit code for ${status.value}', () async {
         await seed(status);
@@ -577,6 +667,7 @@ void main() {
         expect(data.containsKey('old_field'), isFalse);
       });
     }
+
     test('code generation rejects missing, ineligible and returned permits', () async {
       await expectLater(permitService.generateCheckinCode('admin1', 'missing'), throwsStateError);
       for (final status in PermitStatus.values.where((s) => s != PermitStatus.active && s != PermitStatus.overdue)) {

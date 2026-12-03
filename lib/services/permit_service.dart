@@ -114,7 +114,8 @@ class PermitService {
   //admin manual override of a permit's status, for now throws unimplemented error
   // issue #44
   Future<void> recordTimeIn(
-    String permitId, {
+    String permitId,
+    String adminId, {
     DateTime? at,
   }) async {
     // validates time is not future
@@ -135,9 +136,9 @@ class PermitService {
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
-      // non-ACTIVE permit
-      if (snapshot.data()!['permit_status'] != PermitStatus.active.value &&
-          snapshot.data()!['permit_status'] != PermitStatus.overdue.value) {
+      // non-ACTIVE permit, non-OVERDUE permit
+      if (snapshot.data()!['permit_status'] != PermitStatus.active.value
+      && snapshot.data()!['permit_status'] != PermitStatus.overdue.value) {
         throw StateError('Only ACTIVE or OVERDUE permits can have a recorded time-in.');
       }
       // already has a time-in
@@ -149,6 +150,7 @@ class PermitService {
       transaction.update(ref, {
         //'actual_time_in': at != null ? toTimestamp(at) : FieldValue.serverTimestamp(),
         'actual_time_in': toTimestamp(at ?? clock.now()), // injected clock.now() instead of server timestamp
+        'time_in_recorded_by': adminId,
         'permit_status':PermitStatus.completed.value,
       });
     });
@@ -273,6 +275,15 @@ Future<String> generateCheckinCode(String adminId, String permitId) async {
 Future<void> submitCheckinCode(String userId, String permitId, String code) async {
   // TODO(BE-6)
   throw UnimplementedError('submitCheckinCode');
+}
+
+// returns and counts ACTIVE and OVERDUE permits of resident/student
+Stream<int> countActivePermits(String userId) {
+  var query = _permits
+        .where('permit_status', whereIn: [PermitStatus.active.value, PermitStatus.overdue.value,])
+        .where('user_id', isEqualTo: userId);
+
+  return query.snapshots().map((snap) => snap.size).distinct();
 }
 
 }
