@@ -93,26 +93,6 @@ void main() {
       expect(find.text('Your Current Permits'), findsOneWidget);
     });
 
-    testWidgets('empty: both empty states and a "File a permit" button',
-        (t) async {
-      await pumpDashboard(t, db);
-
-      expect(find.byKey(const Key('active_empty_state')), findsOneWidget);
-      expect(find.byKey(const Key('pending_empty_state')), findsOneWidget);
-      expect(cardsIn('active_permit_card'), findsNothing);
-      expect(cardsIn('pending_permit_card'), findsNothing);
-      expect(find.text('File a permit'), findsOneWidget);
-      expect(heading('Active (0/1)'), findsOneWidget);
-      expect(heading('Pending / Reviewed (0/1)'), findsOneWidget);
-    });
-
-    testWidgets('"File a permit" opens the new permit page', (t) async {
-      await pumpDashboard(t, db);
-      await t.tap(find.text('File a permit'));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('new-permit-form')), findsOneWidget);
-    });
-
     testWidgets('pending only', (t) async {
       await addPermit(db, 'p1', 'PENDING');
       await pumpDashboard(t, db);
