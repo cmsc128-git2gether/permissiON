@@ -1,4 +1,3 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 // import 'package:permission_app/features/presentation/widgets/detail_row.dart';
@@ -7,7 +6,6 @@ import 'package:permission_app/features/presentation/widgets/loading_state.dart'
 import 'package:permission_app/features/presentation/widgets/permit_card.dart';
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
-import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
 // import 'package:permission_app/utils/format.dart';
@@ -40,21 +38,19 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  void _fileNewPermit() => context.push(AppRoutes.newPermit);
-
   void _showCheckInCode(PermitModel p) => showAppDialog<void>(
-      context,
-      title: 'Check-in code',
-      child: Center(
-        child: Text(
-          p.displayNumber.toString(),// swap for whatever your model calls it
-          style: Theme.of(context)
-              .textTheme
-              .displaySmall
-              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4),
+        context,
+        title: 'Check-in code',
+        child: Center(
+          child: Text(
+            p.displayNumber.toString(), // swap for whatever your model calls it
+            style: Theme.of(context)
+                .textTheme
+                .displaySmall
+                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4),
+          ),
         ),
-      ),
-    );
+      );
 
   /// A section that is always on screen. It shows its permits, or [empty]
   /// when there are none, with a "(count/limit)" next to the heading.
@@ -125,13 +121,19 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-              Text(
+            Text(
               'Your Current Permits',
               style: greeting?.copyWith(
                 fontWeight: FontWeight.w900,
                 shadows: [
-                  Shadow(offset: const Offset(0.5, 0), color: greeting.color ?? AppColors.ink),
-                  Shadow(offset: const Offset(-0.5, 0), color: greeting.color ?? AppColors.ink),
+                  Shadow(
+                    offset: const Offset(0.5, 0),
+                    color: greeting.color ?? AppColors.ink,
+                  ),
+                  Shadow(
+                    offset: const Offset(-0.5, 0),
+                    color: greeting.color ?? AppColors.ink,
+                  ),
                 ],
               ),
             ),
@@ -158,12 +160,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               limit: _maxPending,
               permits: pending,
               initiallyOpen: false,
-              empty: _SectionEmpty(
-                key: const Key('pending_empty_state'),
+              empty: const _SectionEmpty(
+                key: Key('pending_empty_state'),
                 title: 'Planning to head out?',
                 message: "File a permit request using the '+' button below!",
-                actionLabel: 'File a permit',
-                onAction: _fileNewPermit,
               ),
             ),
           ],
@@ -173,22 +173,16 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   }
 }
 
-/// Empty state for one dashboard section: icon, title, short message and an
-/// optional button. Private to this screen because the shared EmptyState
-/// only has a message and a button, and the wireframe also has a title.
+/// Empty state for one dashboard section: icon, title, and short message.
 class _SectionEmpty extends StatelessWidget {
   const _SectionEmpty({
     super.key,
     required this.title,
     required this.message,
-    this.actionLabel,
-    this.onAction,
   });
 
   final String title;
   final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -217,10 +211,6 @@ class _SectionEmpty extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
             ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
           ],
         ),
       ),

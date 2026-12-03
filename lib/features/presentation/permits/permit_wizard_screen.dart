@@ -60,7 +60,7 @@ class PermitWizardScreen extends StatefulWidget {
 
 class _PermitWizardScreenState extends State<PermitWizardScreen> {
   static const _stepLabels = ['Type', 'Details', 'Confirm'];
-  static const _autoReturnTime = TimeOfDay(hour: 21, minute: 0);
+  static const _autoReturnTime = TimeOfDay(hour: 23, minute: 0); // all by 11 pm
 
   final _detailsKey = GlobalKey<FormState>();
   // Owned here (not in the step widgets) so Prev keeps what was typed.
@@ -124,13 +124,10 @@ class _PermitWizardScreenState extends State<PermitWizardScreen> {
     return DateTime(n.year, n.month, n.day);
   }
 
-  /// First day of a weekend permit. TBD, but it will be fixed: the student
-  /// only chooses the end date.
-  // TODO(weekend-start): replace the placeholder (the coming Friday) once decided.
-  DateTime get _weekendStart {
-    final d = _today;
-    return d.add(Duration(days: (DateTime.friday - d.weekday) % 7));
-  }
+
+  /// first day of a weekend permit: the day the permit is filed.
+  DateTime get _weekendStart => _today;
+
 
   /// The return time used to build the request.
     TimeOfDay get _effectiveTime => _autoReturnTime;  // When overnight/weekend become automatic:
@@ -188,16 +185,18 @@ Future<void> _next() async {
     }
   }
 
-  Future<void> _confirm() async {
-    if (_submitting) return; // synchronous guard: a fast double tap creates one permit
-    _submitting = true;
-    setState(() {});
+    Future<void> _confirm() async {
+    if (_submitting) return; // synchronous guard
     final request = _buildRequest();
+
+    // asks for late reason BEFORE locking _submitting = true
     if (_lateReason == null && PermitService.isAfterFilingCutoff(widget.now())) {
       final reason = await showLateFilingDialog(context);
       if (reason == null || !mounted) return;
       _lateReason = reason;
     }
+
+    setState(() => _submitting = true);
     try {
       await widget.createPermit(request, lateReason: _lateReason);
       if (!mounted) return;
