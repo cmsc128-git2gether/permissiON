@@ -289,6 +289,29 @@ test('admin can delete a permit; student cannot', async () => {
   await assertSucceeds(deleteDoc(doc(as('admin1'), 'permits/pPending')));
 });
 
+test('admin can change the four allowed fields', async () => {
+  await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
+    permit_status: 'COMPLETED',
+    actual_time_in: Timestamp.fromDate(new Date(Date.now() - 60_000)),
+    time_in_recorded_by: 'admin1',
+    approved_by: 'admin1',
+  }));
+});
+
+test('admin cannot change user_id', async () => {
+  await assertFails(updateDoc(doc(as('admin1'), 'permits/pPending'), { user_id: 'student2' }));
+});
+
+test('admin cannot change type or other fields', async () => {
+  await assertFails(updateDoc(doc(as('admin1'), 'permits/pPending'), { type: 'WEEKEND' }));
+});
+
+test('admin cannot change an allowed field together with a forbidden one', async () => {
+  await assertFails(updateDoc(doc(as('admin1'), 'permits/pPending'), {
+    permit_status: 'ACTIVE', user_id: 'student2',
+  }));
+});
+
 //=== PERMITS: STUDENT CANCEL ===
 test('student can cancel own PENDING permit', async () => {
   await assertSucceeds(updateDoc(doc(as('student1'), 'permits/pPending'), { permit_status: 'CANCELLED' }));
@@ -589,6 +612,14 @@ test('admin can complete an OVERDUE permit with manual time-in', async () => {
   await assertSucceeds(updateDoc(doc(as('admin1'), 'permits/pActive'), {
     actual_time_in: Timestamp.fromDate(TIME_IN), permit_status: 'COMPLETED',
   }));
+test('admin can record time-in for an OVERDUE permit', async () => {
+  await makeOverdue('pActive');
+
+  await assertSucceeds(
+    updateDoc(doc(as('admin1'), 'permits/pActive'), {
+      actual_time_in: Timestamp.fromDate(TIME_IN),
+    })
+  );
 });
 
 test('cannot scan an expired code for an OVERDUE permit', async () => {
@@ -640,4 +671,5 @@ test('room check rejects spoofed admin and timestamp', async () => {
 
 test('room check rejects mismatched document ID', async () => {
   await assertFails(setDoc(doc(as('admin1'), 'room_checks/wrong'), roomMark()));
+});
 });
