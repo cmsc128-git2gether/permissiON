@@ -87,27 +87,27 @@ end_user_profiles/{user_id}
 	active_permits, permit_history, delinquency_count (QUERIES ONLY)
 
 permits/{permit_id}
-	user_id, full_name, room_num
+	user_id, surname, given_name, room_num
+	full_name (derived from surname and given_name, for search and older readers)
 	permit_type: "LATE" | "OVERNIGHT" | "WEEKEND"
 	destination, purpose, emergency_contact_person, emergency_contact_num
 	expected_time_in: TIMESTAMP
-	actual_time_in: TIMESTAMP | NULL (QUERIES FROM CHECKIN_cODES)
-	time_in_recorded_by: admin_id | NULL (only when an admin records the time-in) 
+	actual_time_in: TIMESTAMP | NULL (set by admin recordTimeIn or by the student's submitCheckinCode)
+	time_in_recorded_by: admin_id (only when an admin records the time-in)
 	checkin_code_submitted: code the student submitted (only set on check-in)
 	permit_status: "PENDING" | "ACTIVE" | "CANCELLED" | "COMPLETED" | "OVERDUE" | "DENIED"
 	approved_by: admin_id, approved_at: TIMESTAMP | NULL
 	disapproval_reason: STRING | NULL
+	qr_id: qr_id | NULL (NULL on creation)
 	created_at: TIMESTAMP
 
-checkin_codes/{permit_id}
+checkin_codes/{permit_id}  (admin-only read and write; regenerating replaces the old code)
 	code: 6-digit string
 	created_by: admin_id
 	expires_at: TIMESTAMP (clock.now() + 5 minutes)
-	permit_id
-	code_status: "DONE" | "CANCELLED" | "EXPIRED" 
-	created_at: TIMESTAMP, expires_at: TIMESTAMP
-	checkin_at: TIMESTAMP | NULL, checkin_by: user_id | NULL
->Note: the `code_status`, `checkin_at`, and `checkin_by` should be always NULL, but have not change it yet here, just added. 
+	code_status, checkin_at, checkin_by: written as NULL, unused by the app
+	>Note: not sure with code_status, checkin_at, checkin_by
+
 delinquency_logs/{delinquency_id}
 	user_id, permit_id
 	violation_type: "LATE CHECK IN" | "NO FILED PERMIT"
