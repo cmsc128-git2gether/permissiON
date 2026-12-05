@@ -607,7 +607,7 @@ void main() {
         expect(code, matches(RegExp(r'^\d{6}$')));
         final data = (await ref.get()).data()!;
         expect(data['code'], code);
-        expect(data['generated_by'], 'admin1');
+        expect(data['created_by'], 'admin1');
         expect(data['expires_at'], Timestamp.fromDate(now.add(const Duration(minutes: 5))));
         for (final key in ['code_status', 'checkin_at', 'checkin_by']) {
           expect(data, containsPair(key, null));

@@ -260,7 +260,7 @@ Future<String> generateCheckinCode(String adminId, String permitId) async {
     }
     tx.set(_db.collection('checkin_codes').doc(permitId), {
       'code': code,
-      'generated_by': adminId,
+      'created_by': adminId,
       'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
       'code_status': null,
       'checkin_at': null,
