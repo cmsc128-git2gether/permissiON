@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/widgets/page_header.dart';
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
+import 'package:permission_app/features/presentation/widgets/admin_permit_details_dialog.dart';
 
 import 'admin_permit_filter_row.dart';
 import 'admin_permit_table.dart';
@@ -68,6 +69,13 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
     }).toList();
   }
 
+  void _openDetails(PermitModel permit) {
+    showDialog(
+      context: context,
+      builder: (_) => PermitDetailsDialog(permit: permit),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<PermitModel>>(
@@ -99,7 +107,7 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
         } else if (rows.isEmpty) {
           body = const Center(child: Text('No permits found.'));
         } else {
-          body = PermitTable(rows: rows);
+          body = PermitTable(rows: rows, onOpen: _openDetails);
         }
 
         return Padding(
