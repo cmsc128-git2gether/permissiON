@@ -161,7 +161,13 @@ service cloud.firestore {
         // expires_at is clock.now() + 5 min from the admin device; the cap
         // allows for clock drift but rejects far-future expiries
         && request.resource.data.expires_at <= request.time + duration.value(10, 'm');
-      
+      // TODO: admin cancel of an issued code (code_status -> 'CANCELLED'). 
+      // Comment out ko as I am not sure if this will be implemented. 
+      // Not implemented: it also needs `code_status == null` in the owner-complete
+      // rule on /permits, or a cancelled code would still be accepted.
+      // allow update: if isAdmin()
+      //   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['code_status'])
+      //   && request.resource.data.code_status == 'CANCELLED';
       // cannot be deleted
       allow delete: if false;
     }
