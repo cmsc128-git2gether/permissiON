@@ -6,8 +6,22 @@ import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart'; 
 import 'package:permission_app/utils/firestore_utils.dart';
 import 'package:clock/clock.dart';
+import 'package:mocktail/mocktail.dart';
+// ignore_for_file: subtype_of_sealed_class
+// Mocks used to make `permits/{id}.update()` fail like a rules denial.
+// FakeFirebaseFirestore does not enforce security rules, so the real
+// permission-denied behaviour is covered by the emulator rules tests instead.
+class _MockFirestore extends Mock implements FirebaseFirestore {}
+class _MockCollection extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+class _MockDoc extends Mock
+    implements DocumentReference<Map<String, dynamic>> {}
 
 void main() {
+  setUpAll(() {
+  // mocktail needs a fallback value for any() on a Map argument
+  registerFallbackValue(<Object, Object?>{});
+});
   late FakeFirebaseFirestore db;
   late PermitService permitService;
 
@@ -610,6 +624,92 @@ void main() {
       await seed(PermitStatus.overdue, returned: true);
       await expectLater(permitService.generateCheckinCode('admin1', 'p'), throwsStateError);
       expect((await db.collection('checkin_codes').get()).docs, isEmpty);
+    });
+  });
+    group('PermitService - submitCheckinCode', () {
+    Future<void> seedActive() async {
+      await db.collection('permits').doc('p').set({
+        ...createMockPermit(id: 'p', userId: 'student1', status: PermitStatus.active)
+            .toFirestore(),
+        'actual_time_in': null,
+      });
+    }
+
+    Future<Map<String, dynamic>> load() async =>
+        (await db.collection('permits').doc('p').get()).data()!;
+
+    // A service whose permits update() fails with the given Firestore error code.
+    // FakeFirebaseFirestore never denies writes, so a mock is needed here.
+    PermitService serviceFailingWith(String code) {
+      final mockDb = _MockFirestore();
+      final col = _MockCollection();
+      final doc = _MockDoc();
+      when(() => mockDb.collection('permits')).thenReturn(col);
+      when(() => col.doc('p')).thenReturn(doc);
+      when(() => doc.update(any())).thenAnswer(
+        (_) => Future.error(
+            FirebaseException(plugin: 'cloud_firestore', code: code)),
+      );
+      return PermitService(firestore: mockDb);
+    }
+
+    //=== payload ===
+    test('writes COMPLETED, the submitted code and a server time-in', () async {
+      await seedActive();
+
+      await permitService.submitCheckinCode('student1', 'p', '123456');
+
+      final data = await load();
+      expect(data['permit_status'], PermitStatus.completed.value);
+      expect(data['checkin_code_submitted'], '123456');
+      expect(data['actual_time_in'], isA<Timestamp>());
+    });
+
+    test('changes only the three allowed fields', () async {
+      await seedActive();
+      final before = await load();
+
+      await permitService.submitCheckinCode('student1', 'p', '123456');
+
+      final after = await load();
+      final changed = after.keys
+          .where((k) => !before.containsKey(k) || before[k] != after[k])
+          .toSet();
+      expect(
+        changed,
+        {'permit_status', 'actual_time_in', 'checkin_code_submitted'},
+      );
+    });
+
+    test('does not touch checkin_codes (the rules do the comparing)', () async {
+      await seedActive();
+      await db.collection('checkin_codes').doc('p').set({'code': '123456'});
+
+      await permitService.submitCheckinCode('student1', 'p', '000000');
+
+      final codeDoc =
+          (await db.collection('checkin_codes').doc('p').get()).data()!;
+      expect(codeDoc, {'code': '123456'});
+    });
+
+    //=== error mapping ===
+    test('maps permission-denied to StateError("Wrong or expired code")',
+        () async {
+      await expectLater(
+        serviceFailingWith('permission-denied')
+            .submitCheckinCode('student1', 'p', '000000'),
+        throwsA(isA<StateError>()
+            .having((e) => e.message, 'message', 'Wrong or expired code')),
+      );
+    });
+
+    test('rethrows other Firebase errors unchanged', () async {
+      await expectLater(
+        serviceFailingWith('unavailable')
+            .submitCheckinCode('student1', 'p', '123456'),
+        throwsA(isA<FirebaseException>()
+            .having((e) => e.code, 'code', 'unavailable')),
+      );
     });
   });
 }
