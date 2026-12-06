@@ -9,8 +9,9 @@ const _actionSize = Size(72, 28);
 String _label(Enum e) => e.name[0].toUpperCase() + e.name.substring(1);
 
 class PermitTable extends StatelessWidget {
-  const PermitTable({super.key, required this.rows});
+  const PermitTable({super.key, required this.rows, this.onOpen});
   final List<PermitModel> rows;
+  final void Function(PermitModel permit)? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -40,17 +41,7 @@ class PermitTable extends StatelessWidget {
                 DataColumn(label: Text('ACTION')),
               ],
               rows: rows
-                  .map(
-                    (p) => _permitRow(
-                      p,
-                      onReview: () {
-                        /* TODO: Review issue */
-                      },
-                      onDetails: () {
-                        /* TODO: Details issue */
-                      },
-                    ),
-                  )
+                  .map((p) => _permitRow(p, onOpen: () => onOpen?.call(p)))
                   .toList(),
             ),
           ),
@@ -62,8 +53,7 @@ class PermitTable extends StatelessWidget {
 
 DataRow _permitRow(
   PermitModel item, {
-  required VoidCallback onReview,
-  required VoidCallback onDetails,
+  required VoidCallback onOpen,
 }) {
   return DataRow(
     color: item.isLateFiling
@@ -104,7 +94,7 @@ DataRow _permitRow(
                   padding: EdgeInsets.zero,
                   textStyle: const TextStyle(fontSize: 12),
                 ),
-                onPressed: onReview,
+                onPressed: onOpen,
                 child: const Text('Review'),
               )
             : OutlinedButton(
@@ -115,7 +105,7 @@ DataRow _permitRow(
                   padding: EdgeInsets.zero,
                   textStyle: const TextStyle(fontSize: 12),
                 ),
-                onPressed: onDetails,
+                onPressed: onOpen,
                 child: const Text(
                   'View',
                 ), // mockup says View; issue says Details
