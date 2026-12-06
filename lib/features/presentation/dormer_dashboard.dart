@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
+// import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 // import 'package:permission_app/features/presentation/widgets/detail_row.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
@@ -9,6 +9,8 @@ import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
 // import 'package:permission_app/utils/format.dart';
+
+import 'package:permission_app/features/presentation/widgets/check_in_dialog.dart';
 
 /// Statuses shown under "Current Active Permit".
 const _activeStatuses = {PermitStatus.active, PermitStatus.overdue};
@@ -38,19 +40,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  void _showCheckInCode(PermitModel p) => showAppDialog<void>(
-        context,
-        title: 'Check-in code',
-        child: Center(
-          child: Text(
-            p.displayNumber.toString(), // swap for whatever your model calls it
-            style: Theme.of(context)
-                .textTheme
-                .displaySmall
-                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4),
-          ),
-        ),
-      );
 
   /// A section that is always on screen. It shows its permits, or [empty]
   /// when there are none, with a "(count/limit)" next to the heading.
@@ -96,6 +85,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             ],
         ],
       );
+
+// Opens the check-in dialog for a given permit.
+  Future<void> _openCheckIn(PermitModel p) => showCheckinCodeDialog(
+    context,
+    service: widget.service,
+    userId: widget.userId,
+    permitId: p.id,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -144,8 +141,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               limit: _maxActive,
               permits: active,
               initiallyOpen: true,
-              actionLabel: 'Check in',
-              onAction: _showCheckInCode,
+              actionLabel: "I'm back", 
+              onAction: _openCheckIn,
               empty: const _SectionEmpty(
                 key: Key('active_empty_state'),
                 title: 'No active permit yet',

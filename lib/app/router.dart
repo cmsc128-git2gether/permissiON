@@ -16,10 +16,13 @@ import 'package:permission_app/router/app_router.dart' show studentRoutes;
 // File imports
 import '../features/presentation/auth_notifier.dart';
 import '../features/presentation/dormer_dashboard.dart';
+import '../features/presentation/shell/student_history_screen.dart';
+
 import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';
 import '../features/presentation/admin/admin_shell.dart';
 import '../features/authentication/data/auth_repository.dart';
+
 
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
@@ -118,6 +121,12 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
             ),
           );
         },
+        historyBuilder: (_) {
+          final user = FirebaseAuth.instance.currentUser;
+          if (user == null) return const SplashScreen();
+            return StudentHistoryScreen(service: permitService, userId: user.uid);
+        },
+        
       ),
 
       GoRoute(path: '/admin', redirect: (_, _) => '/admin/permit-logs'),
