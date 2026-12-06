@@ -147,7 +147,7 @@ Future<void> main() async {
       // and the closed state. Note: this also resets any open wizard.
       ValueListenableBuilder<DateTime>(
         valueListenable: _now,
-        builder: (_, now, __) =>
+        builder: (_, now, _) =>
             KeyedSubtree(key: ValueKey(now), child: child!),
       ),
       _ControlPanel(onSeed: seed, onReset: reset),
@@ -187,7 +187,7 @@ class _ControlPanelState extends State<_ControlPanel> {
               padding: const EdgeInsets.all(8),
               child: ValueListenableBuilder<DateTime>(
                 valueListenable: _now,
-                builder: (_, __, ___) => ConstrainedBox(
+                builder: (_, _, _) => ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 260),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
