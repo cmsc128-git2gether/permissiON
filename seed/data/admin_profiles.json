@@ -1,0 +1,12 @@
+[
+  {
+    "id": "$uid:admin.demo@example.com",
+    "data": {
+      "surname": "Admin",
+      "given_name": "Balay Gumamela",
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  }
+]

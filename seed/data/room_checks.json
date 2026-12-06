@@ -1,0 +1,13 @@
+[
+  {
+    "id": "demoCheck1",
+    "data": {
+      "user_id": "$uid:veritylim@example.com",
+      "date": { "$ts": "2026-12-01T00:00:00+08:00" },
+      "present": true,
+      "has_permit": false,
+      "checked_by": "$uid:admin.demo@example.com",
+      "checked_at": { "$serverTimestamp": true }
+    }
+  }
+]

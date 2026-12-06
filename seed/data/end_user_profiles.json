@@ -1,0 +1,86 @@
+[
+  {
+    "id": "$uid:veritylim@example.com",
+    "data": {
+      "surname": "Lim",
+      "given_name": "Verity",
+      "phone_num": "09676767670",
+      "room_num": "12",
+      "wing": "UPPER_GIRLS",
+      "floor": 2,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  },
+  {
+    "id": "$uid:nickco4@example.com",
+    "data": {
+      "surname": "Co",
+      "given_name": "Nick",
+      "phone_num": "09676767676",
+      "room_num": "24",
+      "wing": "LOWER_BOYS",
+      "floor": 1,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  },
+  {
+    "id": "$uid:pagtalunan09@example.com",
+    "data": {
+      "surname": "Pagtalunan",
+      "given_name": "Marc",
+      "phone_num": "09123456789",
+      "room_num": "32",
+      "wing": "UPPER_BOYS",
+      "floor": 2,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  },
+  {
+    "id": "$uid:amsy@example.com",
+    "data": {
+      "surname": "Sy",
+      "given_name": "Anjel Mi",
+      "phone_num": "09000000001",
+      "room_num": "8",
+      "wing": "LOWER_GIRLS",
+      "floor": 1,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  },
+  {
+    "id": "$uid:mariemariemarietonipi@example.com",
+    "data": {
+      "surname": "Helbeson",
+      "given_name": "Mary Tonie Felrein",
+      "phone_num": "09000000002",
+      "room_num": "1",
+      "wing": "ANNEX_GIRLS",
+      "floor": 1,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  },
+  {
+    "id": "$uid:hellodormer@example.com",
+    "data": {
+      "surname": "Dormer",
+      "given_name": "Hello",
+      "phone_num": "09000000003",
+      "room_num": "5",
+      "wing": "ANNEX_GIRLS",
+      "floor": 1,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": null,
+      "deleted_at": null
+    }
+  }
+]
