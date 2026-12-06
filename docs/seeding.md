@@ -48,6 +48,8 @@ export CONFIRM_REAL=yes
 export SEED_PASSWORD="demoPass4All@GD!"
 node seed/seeder.mjs
 ```
+
+_Note: previously existing accounts who already set their passwords are not replaced by the demo password this seeder have. ENV handles the passwords for firebase. Password remains the same for them._
 <br>
 
 ## Verification
