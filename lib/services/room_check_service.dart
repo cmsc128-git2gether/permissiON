@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import '../models/room_check_row.dart';
 import '../models/end_user_profile_model.dart';
 import '../models/permit_model.dart';
+import '../models/data_enums.dart';
 import 'delinquency_service.dart';
 
 class RoomCheckService {
@@ -31,7 +32,7 @@ class RoomCheckService {
     final end = cutoff(day);
 
     // Store the latest snapshot from each collection.
-    QuerySnapshot<Map<String, dynamic>>? profiles, permits, marks;
+    QuerySnapshot<Map<String, dynamic>>? profiles, sameDayPermits, carryoverPermits, marks;
 
     // Track subscriptions so they can be cancelled when no longer needed.
     final subscriptions =
@@ -41,15 +42,43 @@ class RoomCheckService {
 
     // Rebuild and emit the roster whenever any collection changes.
     void emit() {
-      // Wait until all three collections have provided their initial snapshots.
-      if (profiles == null || permits == null || marks == null) return;
+      // Wait for all four initial snapshots.
+      if (profiles == null || sameDayPermits == null ||
+          carryoverPermits == null || marks == null) {
+        return;
+      }
 
       try {
         // Group permits by resident ID to support multiple permits per resident.
         final byUser = <String, List<PermitModel>>{};
 
-        for (final doc in permits!.docs) {
+        // Merge by document ID to avoid duplicate rows across snapshots.
+        final permitDocs = {
+          for (final doc in carryoverPermits!.docs) doc.id: doc,
+          for (final doc in sameDayPermits!.docs) doc.id: doc,
+        };
+        for (final doc in permitDocs.values) {
+          // Exclude permits that do not authorize an absence.
+          if (const ['PENDING', 'DENIED', 'CANCELLED']
+              .contains(doc.data()['permit_status'] ?? 'PENDING')) {
+            continue;
+          }
           final permit = PermitModel.fromFirestore(doc, null);
+          // Keep same-day permits and eligible multi-day carryovers.
+          if (permit.createdAt.isBefore(start)) {
+            final multiDay = permit.permitType == PermitType.weekend ||
+                permit.permitType == PermitType.overnight;
+            final authorizedAt = permit.approvedAt ?? permit.createdAt;
+            final returnedAt = permit.actualTimeIn;
+
+            // The authorized interval must overlap the selected day.
+            if (!multiDay ||
+                !authorizedAt.isBefore(end) ||
+                !permit.expectedTimeIn.isAfter(start) ||
+                (returnedAt != null && !returnedAt.isAfter(start))) {
+              continue;
+            }
+          }
           (byUser[permit.userId] ??= []).add(permit);
         }
 
@@ -80,15 +109,14 @@ class RoomCheckService {
             if (order != 0) return order;
 
             // Secondary sort: wing.
-            // Fall back to the non-numeric part of the room identifier
-            // when a dedicated wing field is unavailable.
+            // Missing wing values remain unassigned for legacy profiles.
             final wingX =
-                (x['wing'] as String? ?? roomX.replaceAll(digits, ''))
+                (x['wing'] as String? ?? '')
                     .trim()
                     .toLowerCase();
 
             final wingY =
-                (y['wing'] as String? ?? roomY.replaceAll(digits, ''))
+                (y['wing'] as String? ?? '')
                     .trim()
                     .toLowerCase();
 
@@ -131,6 +159,7 @@ class RoomCheckService {
               givenName: profile.givenName,
               roomNum: profile.roomNum,
               floor: profile.floor,
+              wing: profile.wing,
               permit: permit,
               present: mark?['present'] as bool?,
               checkedAt: (mark?['checked_at'] as Timestamp?)?.toDate(),
@@ -159,27 +188,29 @@ class RoomCheckService {
           ),
         );
 
-        // Listen only to permits created within the selected Manila day.
-        // The exclusive upper boundary excludes permits from the next day.
+        // Read only permits filed on the selected day.
         subscriptions.add(
-          _db
-              .collection('permits')
-              .where(
-                'created_at',
-                isGreaterThanOrEqualTo: Timestamp.fromDate(start),
-              )
-              .where(
-                'created_at',
-                isLessThan: Timestamp.fromDate(end),
-              )
-              .snapshots()
-              .listen(
-            (snapshot) {
-              permits = snapshot;
-              emit();
-            },
-            onError: controller.addError,
-          ),
+          _db.collection('permits')
+              .where('created_at', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+              .where('created_at', isLessThan: Timestamp.fromDate(end))
+              .snapshots().listen((snapshot) {
+            sameDayPermits = snapshot;
+            emit();
+          }, onError: controller.addError),
+        );
+
+        // Read earlier multi-day permits whose expected return overlaps the day.
+        subscriptions.add(
+          _db.collection('permits')
+              .where('permit_type', whereIn: ['WEEKEND', 'OVERNIGHT'])
+              .where('expected_time_in', isGreaterThan: Timestamp.fromDate(start))
+              .where('created_at', isLessThan: Timestamp.fromDate(start))
+              .orderBy('expected_time_in')
+              .orderBy('created_at')
+              .snapshots().listen((snapshot) {
+            carryoverPermits = snapshot;
+            emit();
+          }, onError: controller.addError),
         );
 
         // Listen to attendance records for the selected day.
