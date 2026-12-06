@@ -32,7 +32,7 @@ class _PendingPermitsPageState extends State<PendingPermitsPage> {
   late Stream<List<PermitModel>> _stream = widget.listen();
   final _busy = <String>{}; // permit ids with a decision in flight
 
-  /// Tap on a tile. TODO: push '/permits/<id>' instead once a detail page exists.
+  /// Tap on a tile. TODO: push `/permits/<id>` instead once a detail page exists.
   Future<void> _review(PermitModel p) async {
     if (_busy.contains(p.id)) return;
     final decision = await showAppDialog<_Decision>(
