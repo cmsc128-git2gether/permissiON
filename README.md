@@ -103,7 +103,7 @@ permits/{permit_id}
 
 checkin_codes/{permit_id}  (admin-only read and write; regenerating replaces the old code)
 	code: 6-digit string
-	created_by: admin_id
+	generated_by: admin_id
 	expires_at: TIMESTAMP (clock.now() + 5 minutes)
 	code_status, checkin_at, checkin_by: written as NULL, unused by the app
 	>Note: not sure with code_status, checkin_at, checkin_by
