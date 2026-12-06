@@ -186,7 +186,7 @@ void main() {
       await t.pumpAndSettle();
 
       expect(
-        find.text('Enter the 6-digit code from the guard/admin'),
+        find.text('Enter the 6-digit code from the dorm staff.'),
         findsOneWidget,
       );
 
