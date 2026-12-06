@@ -12,14 +12,19 @@ class DelinquencyService {
 
   /// Admin: every log, newest first.
   Stream<List<DelinquencyLogModel>> listenToDelinquencies() {
-    // TODO(BE-3)
-    return Stream.value(const []);
+    return DelinquencyLogModel.collectionOf(_db)
+      .orderBy('created_at', descending: true)
+      .snapshots()
+      .map((s) => s.docs.map((d) => d.data()).toList());
   }
 
   /// One student's logs, newest first. Needs index user_id + created_at.
   Stream<List<DelinquencyLogModel>> listenToUserDelinquencies(String userId) {
-    // TODO(BE-3)
-    return Stream.value(const []);
+    return DelinquencyLogModel.collectionOf(_db)
+      .where('user_id', isEqualTo: userId)
+      .orderBy('created_at', descending: true)
+      .snapshots()
+      .map((s) => s.docs.map((d) => d.data()).toList());
   }
 
   /// Overdue permit. Throws StateError if the permit is missing or not OVERDUE.
