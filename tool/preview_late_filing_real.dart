@@ -36,9 +36,12 @@ DateTime _previewNow() {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = FakeFirebaseFirestore(); // starts empty so new permits are obvious
+  final service = PermitService(firestore: db);
+
   final router = createRouter(
+    hasPending: () => service.hasPendingPermit(_userId),
     homeBuilder: (_) => StudentHomeScreen(
-      service: PermitService(firestore: db),
+      service: service,
       userId: _userId,
       displayName: _displayName,
     ),

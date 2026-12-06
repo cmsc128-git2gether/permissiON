@@ -5,21 +5,26 @@ import 'package:permission_app/features/presentation/shell/app_bottom_bar.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
 class AppShell extends StatelessWidget {
-  AppShell({super.key, required this.navigationShell});
+  const AppShell({
+    super.key,
+    required this.navigationShell,
+    required this.hasPending,
+  });
 
   final StatefulNavigationShell navigationShell;
-  final now = filingNow(); // get current time
+  final Future<bool> Function() hasPending;
 
   @override
   Widget build(BuildContext context) {
+    final now = filingNow();
     final currentTab = BottomTab.values[navigationShell.currentIndex];
 
     return Scaffold(
-     appBar: AppBar(
+      appBar: AppBar(
         title: Text(
           currentTab.label,
           style: const TextStyle(
-            color: AppColors.ink, // or Colors.black
+            color: AppColors.ink,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -38,7 +43,7 @@ class AppShell extends StatelessWidget {
           tab.index,
           initialLocation: tab.index == navigationShell.currentIndex,
         ),
-        onAdd: () => startFiling(context),
+        onAdd: () => startFiling(context, hasPending: hasPending),
         isLate: isAfterFilingCutoff(now),
         isClosed: isFilingClosed(now),
       ),

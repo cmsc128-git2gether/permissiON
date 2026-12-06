@@ -22,6 +22,7 @@ class AppRoutes {
 /// Any builder left null falls back to a placeholder screen.
 List<RouteBase> studentRoutes(
   GlobalKey<NavigatorState> rootKey, {
+  required Future<bool> Function() hasPending,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
   WidgetBuilder? historyBuilder,
@@ -29,7 +30,8 @@ List<RouteBase> studentRoutes(
   return [
     /// Order must match the order of `BottomTab.values`.
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => AppShell(navigationShell: shell),
+      builder: (context, state, shell) =>
+          AppShell(navigationShell: shell, hasPending: hasPending),
       branches: [
         StatefulShellBranch(routes: [
           GoRoute(
@@ -86,6 +88,7 @@ List<RouteBase> studentRoutes(
 /// Used by preview_mobile_shell.dart and widget tests.
 /// The real app uses the auth-aware router instead.
 GoRouter createRouter({
+  required Future<bool> Function() hasPending,
   String initialLocation = AppRoutes.home,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
@@ -98,6 +101,7 @@ GoRouter createRouter({
     initialLocation: initialLocation,
     routes: studentRoutes(
       rootKey,
+      hasPending: hasPending,
       homeBuilder: homeBuilder,
       newPermitBuilder: newPermitBuilder,
       historyBuilder: historyBuilder,

@@ -28,10 +28,10 @@ void main() {
     });
   });
 
-  group('startFiling', () {
+   group('startFiling', () {
     Object? pushedExtra;
 
-    Future<void> pump(WidgetTester t) async {
+    Future<void> pump(WidgetTester t, {bool pending = false}) async {
       pushedExtra = 'unset';
       final router = GoRouter(routes: [
         GoRoute(
@@ -39,7 +39,10 @@ void main() {
           builder: (_, _) => Scaffold(
             body: Builder(
               builder: (context) => ElevatedButton(
-                onPressed: () => startFiling(context),
+                onPressed: () => startFiling(
+                  context,
+                  hasPending: () async => pending,
+                ),
                 child: const Text('plus'),
               ),
             ),
@@ -103,6 +106,16 @@ void main() {
       await t.pumpAndSettle();
 
       expect(find.text('Late filing'), findsNothing);
+      expect(find.byKey(const Key('wizard')), findsNothing);
+    });
+
+    testWidgets('when a pending permit exists, blocks opening the wizard',
+        (t) async {
+      filingNow = () => manila(10, 0);
+      await pump(t, pending: true);
+      await t.tap(find.text('plus'));
+      await t.pumpAndSettle();
+
       expect(find.byKey(const Key('wizard')), findsNothing);
     });
   });

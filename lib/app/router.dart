@@ -81,6 +81,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
         rootKey,
+        hasPending: () async {
+          final u = FirebaseAuth.instance.currentUser;
+          return u != null && await permitService.hasPendingPermit(u.uid);
+        },
         homeBuilder: (_) {
           final user = FirebaseAuth.instance.currentUser;
           // Can briefly be null while signing out; the redirect fixes it.
@@ -124,9 +128,8 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
         historyBuilder: (_) {
           final user = FirebaseAuth.instance.currentUser;
           if (user == null) return const SplashScreen();
-            return StudentHistoryScreen(service: permitService, userId: user.uid);
+          return StudentHistoryScreen(service: permitService, userId: user.uid);
         },
-        
       ),
 
       GoRoute(path: '/admin', redirect: (_, _) => '/admin/permit-logs'),

@@ -89,7 +89,10 @@ Future<void> main() async {
     }
   }
 
+  
+
   final router = createRouter(
+    hasPending: () => service.hasPendingPermit(_userId),
     homeBuilder: (_) => StudentHomeScreen(
       service: service,
       userId: _userId,
