@@ -134,6 +134,8 @@ service cloud.firestore {
              get(/databases/$(database)/documents/checkin_codes/$(permitId)).data.code
         && request.time <
              get(/databases/$(database)/documents/checkin_codes/$(permitId)).data.expires_at
+        // code must not be cancelled or used already 
+        && get (/databases/$(database)/documents/checkin_codes/$(permitId)).data.code_status == null
         // nothing else may change
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['permit_status', 'actual_time_in', 'checkin_code_submitted']));
