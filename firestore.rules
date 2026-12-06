@@ -153,7 +153,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/permits/$(permitId)).data.get('actual_time_in', null) == null
         && request.resource.data.code is string
         && request.resource.data.code.matches('^[0-9]{6}$')
-        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.generated_by == request.auth.uid
         && request.resource.data.code_status == null
         && request.resource.data.checkin_at == null
         && request.resource.data.checkin_by == null
