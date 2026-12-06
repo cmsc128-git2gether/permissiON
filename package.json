@@ -1,8 +1,30 @@
 {
   "dependencies": {
-    "@firebase/rules-unit-testing": "^6.0.0"
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase-admin": "^14.5.1"
   },
-  "scripts" : {
+  "scripts": {
     "emulators": "npx kill-port 8080 4000 5001s"
-  }
+  },
+  "name": "permission",
+  "version": "1.0.0",
+  "description": "Web app for filing and managing dorm permits at Balay Gumamela. Residents file permits from their phones; staff review, track, and log them from a desktop.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "lib": "lib",
+    "test": "test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cmsc128-git2gether/permissiON.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/cmsc128-git2gether/permissiON/issues"
+  },
+  "homepage": "https://github.com/cmsc128-git2gether/permissiON#readme"
 }
