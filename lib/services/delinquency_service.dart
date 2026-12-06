@@ -40,7 +40,7 @@ class DelinquencyService {
     final key = day.toUtc().add(const Duration(hours: 8))
         .toIso8601String().substring(0, 10);
     final mark = _db.collection('room_checks').doc('${key}_$userId');
-    final log = _db.collection('delinquency_logs').doc('${userId}_${key}_nopermit');
+    final log = _db.collection('delinquency_logs').doc('${userId}_${key}_no_filed_permit');
     final cutoff = DateTime.parse('${key}T00:00:00+08:00')
         .add(const Duration(days: 1));
     // Re-read the latest attendance mark before creating an idempotent log.
