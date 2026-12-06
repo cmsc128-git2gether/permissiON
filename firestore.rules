@@ -162,6 +162,17 @@ service cloud.firestore {
         // expires_at is clock.now() + 5 min from the admin device; the cap
         // allows for clock drift but rejects far-future expiries
         && request.resource.data.expires_at <= request.time + duration.value(10, 'm');
+      // permit owner can COMPLETE an ACTIVE permit
+      allow update: if isEndUser()
+        && isPermitOwner(permitId)
+        && get(/databases/$(database)/documents/permits/$(permitId)).data.permit_status in ['ACTIVE', 'OVERDUE']
+        && resource.data.code_status == null
+        && resource.data.expires_at > request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['code_status', 'checkin_at', 'checkin_by'])
+        && request.resource.data.code_status == 'DONE'
+        && request.resource.data.checkin_by == request.auth.uid
+        && request.resource.data.checkin_at == request.time;
       // Admin cancel of an issued code (code_status -> 'CANCELLED'). 
       // allows update admin, cancel. allows update of dormer, can use to update status
       // checkin details
