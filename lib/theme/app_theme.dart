@@ -3,9 +3,9 @@ import 'package:permission_app/models/data_enums.dart';
 
 class AppColors {
   static const brandPink = Color(0xFFFBB4C0); // header and bottom bar
-  static const action = Color(0xFF5E57B5);    // main buttons, "+" button
-  static const flow = Color(0xFFA83D66);      // filing wizard
-  static const heading = Color(0xFF7A1F3D);   // section headings
+  static const flow = Color(0xFFA83D66);   // main buttons, "+" button
+  static const action = Color(0xFFA83D66);      // filing wizard
+  static const heading = Color(0xFF1B1B1F);  // section headings
   static const pageBg = Color.fromARGB(97, 247, 230, 233);    // page background, behind the cards
   static const cardBg = Color.fromRGBO(255, 255, 255, 1);
   static const fieldBg = Color.fromARGB(255, 253, 234, 238);
@@ -52,25 +52,41 @@ class AppTheme {
     minimumSize: const Size(96, 44),
   );
 
+    static final ButtonStyle flowOutlineButton = OutlinedButton.styleFrom(
+    foregroundColor: AppColors.flow,
+    side: const BorderSide(color: AppColors.flow, width: 1.5),
+    shape: const StadiumBorder(),
+    minimumSize: const Size(96, 44),
+  );
+
+  static final hintColor = AppColors.ink.withValues(alpha: 0.45);
+
+  
+
+
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.action).copyWith(
       primary: AppColors.action,
       onPrimary: Colors.white,
       secondary: AppColors.flow,
       onSecondary: Colors.white,
-      tertiary: AppColors.heading,
+      tertiary: const Color.fromARGB(255, 0, 0, 0),
       surface: Colors.white,
     );
 
     return ThemeData(
+      hintColor: hintColor,
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.pageBg,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.brandPink,
+      appBarTheme: AppBarTheme(
+        backgroundColor: const Color.fromARGB(255, 255, 255, 255),
         foregroundColor: AppColors.ink,
-        elevation: 0,
+        elevation: 6,
         centerTitle: true,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 6,
+        shadowColor: Colors.black.withValues(alpha: 0.35),
       ),
       cardTheme: CardThemeData(
         color: AppColors.cardBg,
@@ -85,6 +101,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.fieldBg,
+
+        hintStyle: TextStyle(color: hintColor, fontSize: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.ink, width: 1.5),

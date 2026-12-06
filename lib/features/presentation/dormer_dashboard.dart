@@ -1,24 +1,219 @@
 import 'package:material_ui/material_ui.dart';
-import '../authentication/data/auth_repository.dart';
+import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
+// import 'package:permission_app/features/presentation/widgets/detail_row.dart';
+import 'package:permission_app/features/presentation/widgets/error_state.dart';
+import 'package:permission_app/features/presentation/widgets/loading_state.dart';
+import 'package:permission_app/features/presentation/widgets/permit_card.dart';
+import 'package:permission_app/models/data_enums.dart';
+import 'package:permission_app/models/permit_model.dart';
+import 'package:permission_app/services/permit_service.dart';
+import 'package:permission_app/theme/app_theme.dart';
+// import 'package:permission_app/utils/format.dart';
 
+/// Statuses shown under "Current Active Permit".
+const _activeStatuses = {PermitStatus.active, PermitStatus.overdue};
 
-// Placeholder homepage for end_user accounts
-class StudentHomeScreen extends StatelessWidget {
-  const StudentHomeScreen({super.key});
+/// The "(0/1)" counters in the section headings.
+const _maxActive = 1;
+const _maxPending = 1;
+
+/// Homepage for end_user (dormer) accounts.
+class StudentHomeScreen extends StatefulWidget {
+  const StudentHomeScreen({
+    super.key,
+    required this.service,
+    required this.userId,
+    required this.displayName,
+  });
+
+  final PermitService service;
+  final String userId;
+  final String displayName;
+
+  @override
+  State<StudentHomeScreen> createState() => _StudentHomeScreenState();
+}
+
+class _StudentHomeScreenState extends State<StudentHomeScreen> {
+  late final Stream<List<PermitModel>> _permits =
+      widget.service.listenToUserPermits(widget.userId);
+
+  void _showCheckInCode(PermitModel p) => showAppDialog<void>(
+        context,
+        title: 'Check-in code',
+        child: Center(
+          child: Text(
+            p.displayNumber.toString(), // swap for whatever your model calls it
+            style: Theme.of(context)
+                .textTheme
+                .displaySmall
+                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4),
+          ),
+        ),
+      );
+
+  /// A section that is always on screen. It shows its permits, or [empty]
+  /// when there are none, with a "(count/limit)" next to the heading.
+  Widget _section({
+    required Key key,
+    required String heading,
+    required int limit,
+    required List<PermitModel> permits,
+    required Widget empty,
+    bool initiallyOpen = true,
+    String? actionLabel,
+    void Function(PermitModel)? onAction,
+  }) =>
+      Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              style: AppTheme.sectionHeading,
+              children: [
+                TextSpan(text: heading),
+                TextSpan(
+                  text: ' (${permits.length}/$limit)',
+                  style: const TextStyle(fontWeight: FontWeight.w400),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (permits.isEmpty)
+            empty
+          else
+            for (final p in permits) ...[
+              PermitCard(
+                permit: p,
+                collapsible: true,
+                initiallyOpen: initiallyOpen,
+                actionLabel: actionLabel,
+                onAction: onAction == null ? null : () => onAction(p),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => AuthRepository().signOut(),
-          ),
-        ],
+    return StreamBuilder<List<PermitModel>>(
+      stream: _permits,
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return const ErrorState(message: 'Could not load permits');
+        }
+        if (!snap.hasData) return const LoadingState();
+
+        final all = snap.data!;
+        final active =
+            all.where((p) => _activeStatuses.contains(p.permitStatus)).toList();
+        final pending =
+            all.where((p) => p.permitStatus == PermitStatus.pending).toList();
+
+        final greeting = Theme.of(context)
+            .textTheme
+            .headlineMedium
+            ?.copyWith(color: AppColors.heading);
+
+        return ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Text(
+              'Your Current Permits',
+              style: greeting?.copyWith(
+                fontWeight: FontWeight.w900,
+                shadows: [
+                  Shadow(
+                    offset: const Offset(0.5, 0),
+                    color: greeting.color ?? AppColors.ink,
+                  ),
+                  Shadow(
+                    offset: const Offset(-0.5, 0),
+                    color: greeting.color ?? AppColors.ink,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _section(
+              key: const Key('active_permit_card'),
+              heading: 'Active',
+              limit: _maxActive,
+              permits: active,
+              initiallyOpen: true,
+              actionLabel: 'Check in',
+              onAction: _showCheckInCode,
+              empty: const _SectionEmpty(
+                key: Key('active_empty_state'),
+                title: 'No active permit yet',
+                message: 'Accepted permits will appear here once their '
+                    'scheduled time begins.',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _section(
+              key: const Key('pending_permit_card'),
+              heading: 'Pending / Reviewed',
+              limit: _maxPending,
+              permits: pending,
+              initiallyOpen: false,
+              empty: const _SectionEmpty(
+                key: Key('pending_empty_state'),
+                title: 'Planning to head out?',
+                message: "File a permit request using the '+' button below!",
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Empty state for one dashboard section: icon, title, and short message.
+class _SectionEmpty extends StatelessWidget {
+  const _SectionEmpty({
+    super.key,
+    required this.title,
+    required this.message,
+  });
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.inbox_outlined,
+              size: 72,
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
       ),
-      body: const Center(child: Text('Student Home')),
     );
   }
 }
