@@ -106,9 +106,9 @@ checkin_codes/{permit_id}  (admin-only read and write; regenerating replaces the
 	generated_by: admin_id
 	expires_at: TIMESTAMP (clock.now() + 5 minutes)
 	code_status, checkin_at, checkin_by: written as NULL, unused by the app
-	code_status: "DONE" | "CANCELLED" | "EXPIRED" | NULL
-	checkin_at: TIMESTAMP | NULL
-	checkin_by: user_id | NULL
+	code_status: "DONE" | "CANCELLED" | "EXPIRED" | NULL (enum, and NULL when unused)
+	checkin_at: TIMESTAMP | NULL (NULL when unused)
+	checkin_by: user_id | NULL (NULL when unused)
 	
 delinquency_logs/{delinquency_id}
 	user_id, permit_id
