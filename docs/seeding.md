@@ -16,7 +16,7 @@ __Files__ <br>
 <br><br>
 
 __Running the seeder emulator__
-1. 
+1. `firebase.json` should include the hosts and ports for emulators.
 2. Run `flutter pub get`.
 3. Run `firebase emulators:start --only auth,firestore --project demo-permission` on root folder.
 4. On another bash terminal, run 
