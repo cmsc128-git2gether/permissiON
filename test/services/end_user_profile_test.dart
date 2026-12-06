@@ -32,7 +32,19 @@ void main() {
     expect(profile.givenName, 'Juan');
     expect(profile.roomNum, '');
     expect(profile.phoneNum, '');
+    expect(profile.wing, '');
     expect(profile.floor, 1); // matches ?? 1 default
+  });
+
+  test('profile preserves floor and wing in serialization', () async {
+    await fakeDb.collection('end_user_profiles').doc('wing_user').set({
+      'floor': 2, 'wing': 'UPPER_GIRLS',
+    });
+    final profile = (await service.getProfile('wing_user'))!;
+    expect(profile.floor, 2);
+    expect(profile.wing, 'UPPER_GIRLS');
+    expect(profile.toJson()['wing'], 'UPPER_GIRLS');
+    expect(profile.toJson()['floor'], 2);
   });
 
   test('listenToProfile emits updates when document changes', () async {
