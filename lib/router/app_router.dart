@@ -24,6 +24,7 @@ List<RouteBase> studentRoutes(
   GlobalKey<NavigatorState> rootKey, {
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
+  WidgetBuilder? historyBuilder,
 }) {
   return [
     /// Order must match the order of `BottomTab.values`.
@@ -42,10 +43,12 @@ List<RouteBase> studentRoutes(
         StatefulShellBranch(routes: [
           GoRoute(
             path: AppRoutes.permits,
-            builder: (_, _) => const PlaceholderScreen(
-                key: Key('permits-screen'),
-                title: 'My Permits',
-                showAppBar: true),
+            builder: (context, _) =>
+                historyBuilder?.call(context) ??
+                const PlaceholderScreen(
+                    key: Key('permits-screen'),
+                    title: 'My Permits',
+                    showAppBar: true),
           ),
         ]),
         StatefulShellBranch(routes: [
@@ -86,6 +89,7 @@ GoRouter createRouter({
   String initialLocation = AppRoutes.home,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
+  WidgetBuilder? historyBuilder,
 }) {
   final rootKey = GlobalKey<NavigatorState>();
 
@@ -96,6 +100,7 @@ GoRouter createRouter({
       rootKey,
       homeBuilder: homeBuilder,
       newPermitBuilder: newPermitBuilder,
+      historyBuilder: historyBuilder,
     ),
   );
 }
