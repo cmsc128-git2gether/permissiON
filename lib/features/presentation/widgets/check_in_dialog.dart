@@ -49,10 +49,10 @@ class _CheckinCodeDialogState extends State<_CheckinCodeDialog> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+    Future<void> _submit() async {
     final code = _controller.text.trim();
     if (code.length != 6) {
-      setState(() => _errorText = 'Enter the 6-digit code from the guard/admin');
+      setState(() => _errorText = 'Enter the 6-digit code');
       return;
     }
 
@@ -68,11 +68,11 @@ class _CheckinCodeDialogState extends State<_CheckinCodeDialog> {
         code,
       );
       if (mounted) Navigator.of(context).pop(true);
-    } on StateError catch (e) {
+    } on StateError {
       if (mounted) {
         setState(() {
           _submitting = false;
-          _errorText = e.message;
+          _errorText = 'Wrong or expired code';
         });
       }
     } catch (_) {
@@ -84,6 +84,7 @@ class _CheckinCodeDialogState extends State<_CheckinCodeDialog> {
       }
     }
   }
+
 
 @override
 Widget build(BuildContext context) {
