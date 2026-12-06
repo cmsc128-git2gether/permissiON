@@ -142,4 +142,34 @@ class DelinquencyService {
     }
     return count;
   }
+  /// Late check-in: still out past the curfew, or returned after it.
+  /// Throws StateError if the permit is missing, has no curfew, or is not late.
+  /// Idempotent: doc id '${permitId}_late_check_in'. reported_by is null.
+  Future<void> flagLateCheckIn(String permitId) async {
+    final ref = _db.collection('permits').doc(permitId);
+    final log = _db.collection('delinquency_logs').doc('${permitId}_late_check_in');
+
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (!snap.exists) throw StateError('Permit $permitId does not exist');
+      if (snap.data()?['expected_time_in'] == null) {
+        throw StateError('Permit $permitId has no curfew');
+      }
+      final permit = PermitModel.fromFirestore(snap, null);
+
+      final stillOut = permit.isOverdueAt(clock.now());
+      if (!stillOut && !permit.isLate) {
+        throw StateError('Permit $permitId is not late');
+      }
+
+      if ((await tx.get(log)).exists) return;
+      tx.set(log, DelinquencyLogModel(
+        id: log.id,
+        userId: permit.userId,
+        permitId: permitId,
+        violationType: ViolationType.lateCheckIn,
+        violationDescription: stillOut ? 'Not returned by curfew' : 'Returned after curfew',
+      ).toFirestore());
+    });
+  }
 }
