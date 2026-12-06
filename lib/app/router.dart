@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:permission_app/features/presentation/admin/pending_permits.page.dart';
+import 'package:permission_app/features/presentation/permits/permit_wizard_screen.dart';
+import 'package:permission_app/models/data_enums.dart';
+import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/features/presentation/admin/admin_permit_logs_screen.dart';
 // Only the student routes are needed. `show` also avoids a name clash,
@@ -85,6 +89,33 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
             userId: user.uid,
             // TODO: use given_name from end_user_profiles/{uid}.
             displayName: (name == null || name.isEmpty) ? 'Dormer' : name,
+          );
+        },
+        newPermitBuilder: (_) {
+          final uid = FirebaseAuth.instance.currentUser?.uid;
+          return PermitWizardScreen(
+            userId: uid,
+            loadFiler: () => authRepository.loadFiler(uid!),
+            createPermit: (req, {lateReason}) => permitService.createPermit(
+              PermitModel(
+                id: '', // firestore assigns the real id
+                userId: req.userId,
+                surname: req.filer.surname,
+                givenName: req.filer.givenName,
+                roomNum: req.filer.roomNum,
+                floor: req.filer.floor,
+                permitType: req.type,
+                destination: req.destination,
+                purpose: req.purpose,
+                emergencyContactPerson: req.contactPerson,
+                emergencyContactNum: req.contactNumber,
+                expectedTimeIn: req.expectedReturnUtc,
+                createdAt: DateTime.now(), // overwritten by the server timestamp
+                isLateFiling: lateReason != null,
+                lateFilingReason: lateReason,
+              ),
+              lateReason: lateReason,
+            ),
           );
         },
       ),
