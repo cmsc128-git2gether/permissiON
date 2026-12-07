@@ -6,8 +6,9 @@
 *.swp
 .buildlog/
 .history
-
-
+.serviceAccount.json
+emulator-data/
+node_modules/
 
 # Flutter repo-specific
 /bin/cache/

@@ -80,7 +80,7 @@ users/{user_id}
 	deleted_at: TIMESTAMP | NULL
 
 admin_profiles/{user_id}
-	name, display_photo
+	surname, given_name
 
 end_user_profiles/{user_id}
 	surname, given_name, display_photo, phone_num, room_num
@@ -103,7 +103,7 @@ permits/{permit_id}
 	qr_id: qr_id | NULL (NULL on creation)
 	created_at: TIMESTAMP
 
-checkin_codes/{permit_id}  (admin-only read and write; regenerating replaces the old code)
+checkin_codes/{permit_id}
 	code: 6-digit string
 	generated_by: admin_id
 	expires_at: TIMESTAMP (clock.now() + 5 minutes)
@@ -112,6 +112,13 @@ checkin_codes/{permit_id}  (admin-only read and write; regenerating replaces the
 	checkin_at: TIMESTAMP | NULL (NULL when unused)
 	checkin_by: user_id | NULL (NULL when unused)
 	
+room_checks/{checkId}
+	user_id, date: DATETIME
+	present: BOOL
+	has_permit: BOOL
+	checked_by: admin_id>
+	checked_at: TIMESTAMP | NULL
+
 delinquency_logs/{delinquency_id}
 	user_id, permit_id
 	violation_type: "LATE CHECK IN" | "NO FILED PERMIT"

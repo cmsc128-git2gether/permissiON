@@ -1,0 +1,9 @@
+[
+  { "email": "admin.demo@example.com", "access_level": "admin" },
+  { "email": "veritylim@example.com", "access_level": "end_user" },
+  { "email": "nickco4@example.com", "access_level": "end_user" },
+  { "email": "pagtalunan09@example.com", "access_level": "end_user" },
+  { "email": "amsy@example.com", "access_level": "end_user" },
+  { "email": "mariemariemarietonipi@example.com", "access_level": "end_user" },
+  { "email": "hellodormer@example.com", "access_level": "end_user" }
+]
