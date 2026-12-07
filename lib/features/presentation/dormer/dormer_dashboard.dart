@@ -86,10 +86,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
                 color: headingColor,
-                shadows: [
-                  Shadow(offset: const Offset(0.5, 0), color: headingColor),
-                  Shadow(offset: const Offset(-0.5, 0), color: headingColor),
-                ],
               ),
               children: [
                 TextSpan(text: heading),
@@ -167,16 +163,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   'Your Current Permits',
                   style: greeting?.copyWith(
                     fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(
-                        offset: const Offset(0.5, 0),
-                        color: greeting.color ?? AppColors.ink,
-                      ),
-                      Shadow(
-                        offset: const Offset(-0.5, 0),
-                        color: greeting.color ?? AppColors.ink,
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

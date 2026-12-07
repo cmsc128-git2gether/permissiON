@@ -119,6 +119,7 @@ class AppShell extends StatelessWidget {
       data: AppTheme.light(),
       child: Builder(
         builder: (context) => Scaffold(
+          backgroundColor: Color.fromARGB(255, 253, 234, 238),
           appBar: AppBar(
             automaticallyImplyLeading: false,
             backgroundColor: Colors.white,
