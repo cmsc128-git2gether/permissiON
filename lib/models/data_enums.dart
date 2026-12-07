@@ -98,7 +98,10 @@ enum QrStatus {
 // violation types
 enum ViolationType {
     noFiledPermit('NO FILED PERMIT'),
-    lateCheckIn('LATE CHECK IN');
+    lateCheckIn('LATE CHECK IN'),
+    overdue('OVERDUE'),
+    lateReturn('LATE RETURN'),
+    lateFiling('LATE FILING');
 
     // constructor storing the string passed to value
     const ViolationType(this.value);

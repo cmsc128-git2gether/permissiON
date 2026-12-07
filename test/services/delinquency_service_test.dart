@@ -47,7 +47,7 @@ void main() {
     expect(await status('pending'), 'PENDING');
     final first = await logs();
     expect(first.keys, unorderedEquals(['over_overdue']));
-    expect(first['over_overdue'], containsPair('delinquency_reason', 'OVERDUE'));
+    expect(first['over_overdue'], containsPair('violation_type', 'OVERDUE'));
     expect(first['over_overdue'], containsPair('user_id', 'student1'));
     expect(first['over_overdue'], containsPair('permit_id', 'over'));
     expect(await service.sweepOverdue(now), 0);
@@ -63,7 +63,7 @@ void main() {
     await seed('future', PermitStatus.completed, past, actual: now.add(const Duration(hours: 1)));
     expect(await service.sweepOverdue(now), 0);
     expect((await logs()).keys, unorderedEquals(['recent_lateReturn', 'boundary_lateReturn']));
-    expect((await logs())['recent_lateReturn'], containsPair('delinquency_reason', 'LATE_RETURN'));
+    expect((await logs())['recent_lateReturn'], containsPair('violation_type', 'LATE RETURN'));
     expect(await status('recent'), 'COMPLETED');
   });
   test('late filing is independent and multiple reasons are retained', () async {
@@ -72,16 +72,20 @@ void main() {
     await service.sweepOverdue(now);
     final first = await logs();
     expect(first.keys, unorderedEquals(['both_overdue', 'both_lateFiling', 'pending_lateFiling']));
-    expect(first['both_lateFiling'], containsPair('delinquency_reason', 'LATE_FILING'));
+    expect(first['both_lateFiling'], containsPair('violation_type', 'LATE FILING'));
     expect(await status('pending'), 'PENDING');
     await service.sweepOverdue(now);
     expect(await logs(), first);
   });
   test('flagPermit rejects missing and ineligible permits', () async {
     await seed('pending', PermitStatus.pending, past);
-    await expectLater(service.flagPermit('missing', DelinquencyReason.overdue), throwsStateError);
-    for (final reason in DelinquencyReason.values) {
-      await expectLater(service.flagPermit('pending', reason), throwsStateError);
+    await expectLater(service.flagPermit('missing', ViolationType.overdue), throwsStateError);
+    for (final type in [
+      ViolationType.overdue,
+      ViolationType.lateReturn,
+      ViolationType.lateFiling,
+    ]) { 
+      await expectLater(service.flagPermit('pending', type), throwsStateError);
     }
     expect(await logs(), isEmpty);
   });
