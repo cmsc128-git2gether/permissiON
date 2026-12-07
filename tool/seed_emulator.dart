@@ -30,6 +30,19 @@ Future<void> main() async {
   final db = FirebaseFirestore.instance
     ..useFirestoreEmulator('127.0.0.1', 8080);
 
+  // Synthetic emulator profiles, not real dormer assignments.
+  const wings = {
+    'LOWER_GIRLS': 1, 'UPPER_GIRLS': 2, 'ANNEX_GIRLS': 1,
+    'LOWER_BOYS': 1, 'UPPER_BOYS': 2,
+  };
+  for (final entry in wings.entries) {
+    await db.collection('end_user_profiles').doc('seed_${entry.key}').set({
+      'surname': 'Test', 'given_name': entry.key,
+      'room_num': entry.value == 1 ? '101' : '201',
+      'floor': entry.value, 'wing': entry.key,
+    }, SetOptions(merge: true));
+  }
+
   await db.collection('permits').doc('pending').set(_permit(status: 'PENDING'));
   await db.collection('permits').doc('active').set(_permit(status: 'ACTIVE'));
   await db.collection('permits').doc('denied').set(
