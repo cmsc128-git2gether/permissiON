@@ -1,28 +1,26 @@
 // Package imports
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:flutter/widget_previews.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-// import 'package:permission_app/features/presentation/admin/pending_permits.page.dart';
-import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
-// import 'package:permission_app/models/data_enums.dart';
-import 'package:permission_app/models/permit_model.dart';
-import 'package:permission_app/services/permit_service.dart';
+import 'package:flutter/widget_previews.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+// Project imports
+import 'package:permission_app/features/authentication/data/auth_repository.dart';
+import 'package:permission_app/models/end_user_profile_model.dart';
+import 'package:permission_app/features/presentation/admin/admin_permit_history_screen.dart';
 import 'package:permission_app/features/presentation/admin/admin_permit_logs_screen.dart';
-// Only the student routes are needed. `show` also avoids a name clash,
-// since app_router.dart has its own createRouter.
+import 'package:permission_app/features/presentation/admin/admin_shell.dart';
+import 'package:permission_app/features/presentation/auth_notifier.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
+import 'package:permission_app/features/presentation/dormer/student_profile_screen.dart';
+import 'package:permission_app/features/presentation/dormer/student_history_screen.dart';
+import 'package:permission_app/features/presentation/login_screen.dart';
+import 'package:permission_app/features/presentation/widgets/loading_state.dart';
+import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
-
-// File imports
-import '../features/presentation/auth_notifier.dart';
-import '../features/presentation/dormer/dormer_dashboard.dart';
-import '../features/presentation/dormer/student_history_screen.dart';
-
-import '../features/presentation/login_screen.dart';
-import '../features/presentation/admin/admin_permit_history_screen.dart';
-import '../features/presentation/admin/admin_shell.dart';
-import '../features/authentication/data/auth_repository.dart';
-
+import 'package:permission_app/services/permit_service.dart';
 
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
@@ -81,6 +79,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
         rootKey,
+        displayName: () {
+          final name = FirebaseAuth.instance.currentUser?.displayName?.trim();
+          return (name == null || name.isEmpty) ? 'Dormer' : name;
+        },
         hasPending: () async {
           final u = FirebaseAuth.instance.currentUser;
           return u != null && await permitService.hasPendingPermit(u.uid);
@@ -130,6 +132,28 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
           final user = FirebaseAuth.instance.currentUser;
           if (user == null) return const SplashScreen();
           return StudentHistoryScreen(service: permitService, userId: user.uid);
+        },
+        profileBuilder: (_) {
+          final user = FirebaseAuth.instance.currentUser;
+          if (user == null) return const SplashScreen();
+          return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('end_user_profiles')
+                .doc(user.uid)
+                .snapshots(),
+            builder: (context, snap) {
+              if (!snap.hasData) return const LoadingState();
+              final profile = EndUserProfileModel.fromFirestore(
+                snap.data!.data() ?? {},
+                id: user.uid,
+              );
+              return StudentProfileScreen(
+                profile: profile,
+                email: user.email ?? '',
+                authRepository: authRepository,
+              );
+            },
+          );
         },
       ),
 
