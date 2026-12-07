@@ -5,6 +5,7 @@ import '../models/data_enums.dart';
 import '../models/permit_model.dart';
 import '../utils/firestore_utils.dart';
 import 'permit_filter.dart';
+import '../utils/time_utils.dart';
 
 class PermitService {
   //optional firestore instance for testing, otherwise use default
@@ -241,7 +242,31 @@ class PermitService {
   /// 12:00 AM (Asia/Manila) with reason "Not reviewed before 12:00 AM".
   /// Returns how many were denied. Called by the admin dashboard on load.
   Future<int> expireStalePending() async {
-    throw UnimplementedError('expireStalePending');
+    final cutoff = Timestamp.fromDate(manilaDayStart(clock.now()));
+    var denied = 0;
+
+    while (true) {
+      final stale = await _permits
+          .where('permit_status', isEqualTo: PermitStatus.pending.value)
+          .where('created_at', isLessThan: cutoff)
+          .limit(500)
+          .get();
+      if (stale.docs.isEmpty) break;
+
+      final batch = _db.batch();
+      for (final doc in stale.docs) {
+        batch.update(doc.reference, {
+          'permit_status': PermitStatus.denied.value,
+          'disapproval_reason': 'Not reviewed before 12:00 AM',
+          'approved_by': 'system',
+        });
+      }
+      await batch.commit();
+      denied += stale.docs.length;
+
+      if (stale.docs.length < 500) break;
+    }
+    return denied;
   }
 
 /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
