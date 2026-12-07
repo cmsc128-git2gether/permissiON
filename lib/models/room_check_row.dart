@@ -8,6 +8,7 @@ class RoomCheckRow {
     required this.givenName,
     required this.roomNum,
     this.floor,
+    this.wing = '',
     this.permit, // null means "No permit"
     this.present, // null means not marked yet
     this.checkedAt,
@@ -15,6 +16,7 @@ class RoomCheckRow {
 
   final String userId, surname, givenName, roomNum;
   final int? floor;
+  final String wing;
   final PermitModel? permit;
   final bool? present;
   final DateTime? checkedAt;
