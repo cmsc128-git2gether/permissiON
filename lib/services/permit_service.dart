@@ -105,12 +105,13 @@ class PermitService {
         throw StateError('Only PENDING permits can be reviewed');
       }
 
+      final isApproved = status == PermitStatus.active.value;
+
       transaction.update(ref, {
         'permit_status': status,
-        'approved_by': adminId,
-        'approved_at': FieldValue.serverTimestamp(),
-        'disapproval_reason':
-            status == PermitStatus.denied.value ? disapprovalReason : null,
+        'approved_by': isApproved ? adminId : null,
+        'approved_at': isApproved ? FieldValue.serverTimestamp() : null,
+        'disapproval_reason': isApproved ? null : disapprovalReason,
       });
     }));
   }
