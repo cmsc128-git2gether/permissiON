@@ -24,18 +24,19 @@ List<RouteBase> studentRoutes(
   GlobalKey<NavigatorState> rootKey, {
   required Future<bool> Function() hasPending,
   required String Function() displayName,
+  Stream<String>? displayNameStream,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
   WidgetBuilder? historyBuilder,
   WidgetBuilder? profileBuilder,
 }) {
   return [
-    /// Order must match the order of `BottomTab.values`.
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(
         navigationShell: shell,
         hasPending: hasPending,
         displayName: displayName,
+        displayNameStream: displayNameStream,
       ),
       branches: [
         StatefulShellBranch(routes: [

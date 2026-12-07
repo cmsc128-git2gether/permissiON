@@ -78,11 +78,26 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
 
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
+        
         rootKey,
-        displayName: () {
-          final name = FirebaseAuth.instance.currentUser?.displayName?.trim();
-          return (name == null || name.isEmpty) ? 'Dormer' : name;
-        },
+        displayName: () => 'Dormer', // fallback
+        displayNameStream: FirebaseAuth.instance.authStateChanges().asyncExpand( //reads given_name and surname
+          (user) {
+            if (user == null) return Stream.value('Dormer');
+            return FirebaseFirestore.instance
+                .collection('end_user_profiles')
+                .doc(user.uid)
+                .snapshots()
+                .map((doc) {
+              final data = doc.data();
+              if (data == null) return 'Dormer';
+              final given = (data['given_name'] as String? ?? '').trim();
+              final surname = (data['surname'] as String? ?? '').trim();
+              final full = '$given $surname'.trim();
+              return full.isEmpty ? 'Dormer' : full;
+            });
+          },
+        ),
         hasPending: () async {
           final u = FirebaseAuth.instance.currentUser;
           return u != null && await permitService.hasPendingPermit(u.uid);
