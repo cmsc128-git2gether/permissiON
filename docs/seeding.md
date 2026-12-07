@@ -113,7 +113,7 @@ _Note: previously existing accounts who already set their passwords are not repl
 | approved_by | string | <admin uid> |
 | approved_at | null | MM/DD/YYYY HH:MM |
 | created_at | timestamp | MM/DD/YYYY HH:MM |
-| is_late_file | boolean | false |
+| is_late_filing | boolean | false |
 | late_filing_reason | null | --- |
 
 ## checkin_codes/{permitId}
