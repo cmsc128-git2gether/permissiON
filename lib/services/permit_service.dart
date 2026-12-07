@@ -272,9 +272,20 @@ Future<String> generateCheckinCode(String adminId, String permitId) async {
 
 /// Student submits the code; the rules compare it and stamp the time.
 /// StateError('Wrong or expired code') on permission-denied.
-Future<void> submitCheckinCode(String userId, String permitId, String code) async {
-  // TODO(BE-6)
-  throw UnimplementedError('submitCheckinCode');
+Future<void> submitCheckinCode(
+    String userId, String permitId, String code) async {
+  try {
+    await _permits.doc(permitId).update({
+      'permit_status': PermitStatus.completed.value,
+      'actual_time_in': FieldValue.serverTimestamp(),
+      'checkin_code_submitted': code,
+    });
+  } on FirebaseException catch (e) {
+    if (e.code == 'permission-denied') {
+      throw StateError('Wrong or expired code');
+    }
+    rethrow;
+  }
 }
 
 // returns and counts ACTIVE and OVERDUE permits of resident/student

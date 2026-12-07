@@ -34,6 +34,8 @@ class EndUserProfileModel {
   final String roomNum;
   // User's assigned floor
   final int floor;
+  // Assigned dormitory section; empty for legacy profiles.
+  final String wing;
 
   // No delinquency_count, permit_history, or active_permits:
   // those are queried from the delinquency logs and permits collections.
@@ -54,6 +56,7 @@ class EndUserProfileModel {
     required this.phoneNum,
     required this.roomNum,
     required this.floor,
+    this.wing = '',
   });
 
   /// Builds an [EndUserProfileModel] from a Firestore document map.
@@ -70,6 +73,7 @@ class EndUserProfileModel {
         phoneNum: json['phone_num'] as String? ?? '',
         roomNum: json['room_num'] as String? ?? '',
         floor: (json['floor'] as num?)?.toInt() ?? 1,
+        wing: json['wing'] as String? ?? '',
       );
 
   /// Converts this model into a map for saving to Firestore.
@@ -82,5 +86,6 @@ class EndUserProfileModel {
         'phone_num': phoneNum,
         'room_num': roomNum,
         'floor': floor,
+        'wing': wing,
       };
 }

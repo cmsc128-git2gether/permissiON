@@ -52,10 +52,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'admin_profiles/admin1'), { name: 'Admin One' });
     await setDoc(doc(db, 'admin_profiles/admin2'), { name: 'Admin Two' });
     await setDoc(doc(db, 'end_user_profiles/student1'), {
-      name: 'Student One', phone_num: '111', display_photo: 'a.png',
+      name: 'Student One', phone_num: '111', display_photo: 'a.png', floor: 1, wing: 'LOWER_GIRLS',
     });
     await setDoc(doc(db, 'end_user_profiles/student2'), {
-      name: 'Student Two', phone_num: '222', display_photo: 'b.png',
+      name: 'Student Two', phone_num: '222', display_photo: 'b.png', floor: 2, wing: 'UPPER_BOYS',
     });
 
     // permits (all belong to student1 unless noted)
@@ -216,6 +216,8 @@ test('student can update only display_photo and phone_num', async () => {
   await assertSucceeds(updateDoc(doc(as('student1'), 'end_user_profiles/student1'), { phone_num: '555' }));
   await assertSucceeds(updateDoc(doc(as('student1'), 'end_user_profiles/student1'), { display_photo: 'n.png' }));
   await assertFails(updateDoc(doc(as('student1'), 'end_user_profiles/student1'), { name: 'Other' }));
+  await assertFails(updateDoc(doc(as('student1'), 'end_user_profiles/student1'), { wing: 'UPPER_GIRLS' }));
+  await assertFails(updateDoc(doc(as('student1'), 'end_user_profiles/student1'), { floor: 2 }));
 });
 
 test('student cannot update another student\'s profile', async () => {
