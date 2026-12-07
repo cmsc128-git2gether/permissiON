@@ -102,6 +102,13 @@ checkin_codes/{permit_id}
 	created_at: TIMESTAMP, expires_at: TIMESTAMP
 	checkin_at: TIMESTAMP | NULL, checkin_by: user_id | NULL
 
+room_checks/{checkId}
+	user_id
+	date: DATETIME
+	present: BOOL, has_permit: BOOL
+	checked_by: admin_id | NULL
+	checked_at: TIMESTAMP | NULL
+
 delinquency_logs/{delinquency_id}
 	user_id, permit_id
 	violation_type: "LATE CHECK IN" | "NO FILED PERMIT"
