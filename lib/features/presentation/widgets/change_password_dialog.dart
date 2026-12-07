@@ -168,28 +168,34 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                key: const Key('change_password_cancel_button'),
-                onPressed:
-                    _submitting ? null : () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              ElevatedButton(
-                key: const Key('change_password_submit_button'),
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Update password'),
-              ),
-            ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                TextButton(
+                  key: const Key('change_password_cancel_button'),
+                  onPressed: _submitting
+                      ? null
+                      : () => Navigator.of(context).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  key: const Key('change_password_submit_button'),
+                  onPressed: _submitting ? null : _submit,
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Update'),
+                ),
+              ],
+            ),
           ),
         ],
       ),

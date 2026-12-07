@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 // Project imports
 import 'package:permission_app/features/authentication/data/auth_repository.dart';
-import 'package:permission_app/models/end_user_profile_model.dart';
 import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/change_password_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/change_phone_dialog.dart';
+import 'package:permission_app/models/end_user_profile_model.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
 const _maxContentWidth = 480.0;
@@ -60,21 +60,26 @@ class StudentProfileScreen extends StatelessWidget {
               style: TextStyle(color: AppColors.ink.withValues(alpha: 0.75)),
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  key: const Key('logout_cancel_button'),
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                ElevatedButton(
-                  key: const Key('logout_confirm_button'),
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text('Log Out'),
-                ),
-              ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  TextButton(
+                    key: const Key('logout_cancel_button'),
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton(
+                    key: const Key('logout_confirm_button'),
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: const Text('Log Out'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -88,7 +93,7 @@ class StudentProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    const primary = AppColors.flow;
     final roomAndWing = [
       if (profile.roomNum.isNotEmpty) 'Room ${profile.roomNum}',
       if (_wingLabel.isNotEmpty) _wingLabel,
@@ -161,9 +166,16 @@ class StudentProfileScreen extends StatelessWidget {
                 CircleAvatar(
                   radius: 36,
                   backgroundColor: _avatarBg,
+                  child: const Text(
+                    '',
+                  ),
+                ),
+                CircleAvatar(
+                  radius: 36,
+                  backgroundColor: _avatarBg,
                   child: Text(
                     _initials,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: primary,
