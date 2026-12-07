@@ -10,6 +10,8 @@ import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
 // import 'package:permission_app/utils/format.dart';
 
+
+
 import 'package:permission_app/features/presentation/widgets/check_in_dialog.dart';
 
 /// Statuses shown under "Current Active Permit".
