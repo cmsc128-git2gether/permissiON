@@ -81,7 +81,7 @@ for (const user of users) uids[user.email] = (await ensureUser(user.email)).uid;
 // resolve marker inputs in data, 
 // e.g. $uid, $ts, $serverTimestamp, $minsFromNow
 function resolve(v) {
-    if (typeof v == 'string' && v.startsWith('$uid:')) {
+    if (typeof v == 'string' && v.includes('$uid:')) {
         const email = v.slice(5);
         if (!uids[email]) throw new Error(`Unknown email in seed data: ${email}`);
         return uids[email];

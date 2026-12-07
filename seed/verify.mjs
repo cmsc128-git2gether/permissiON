@@ -41,7 +41,7 @@ for (const d of permits.docs) {
   check(x.created_at, `${id}: created_at missing (excluded from orderBy queries)`);
   check('actual_time_in' in x && 'approved_by' in x && 'time_in_recorded_by' in x,
         `${id}: nullable fields must exist as null, not be missing`);
-  check(x.is_late_file === !!x.late_filing_reason, `${id}: is_late_file and late_filing_reason disagree`);
+  check(x.is_late_filing === !!x.late_filing_reason, `${id}: is_late_file and late_filing_reason disagree`);
   if (x.permit_status === 'COMPLETED') check(x.actual_time_in, `${id}: COMPLETED needs actual_time_in`);
   if (['PENDING','DENIED'].includes(x.permit_status)) check(x.approved_by === null, `${id}: should not be approved`);
   if (x.permit_status === 'ACTIVE') check(x.approved_by, `${id}: ACTIVE needs approved_by`);

@@ -20,7 +20,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -2 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -45,7 +45,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -6 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -70,7 +70,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -3 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -95,7 +95,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": "123456",
       "created_at": { "$hoursFromNow": -32 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -120,7 +120,7 @@
       "time_in_recorded_by": "$uid:admin.demo@example.com",
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -122 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -145,7 +145,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -42 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -170,7 +170,7 @@
       "time_in_recorded_by": "$uid:admin.demo@example.com",
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -92 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -195,7 +195,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -130 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -220,7 +220,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -72 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -245,7 +245,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -170 },
-      "is_late_file": false,
+      "is_late_filing": false,
       "late_filing_reason": null
     }
   },
@@ -270,7 +270,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -0.5 },
-      "is_late_file": true,
+      "is_late_filing": true,
       "late_filing_reason": "Emergency: relative was admitted to the hospital and I left before the filing cutoff."
     }
   },
@@ -295,7 +295,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -1.5 },
-      "is_late_file": true,
+      "is_late_filing": true,
       "late_filing_reason": "Rehearsal ran longer than planned; filed after the cutoff."
     }
   },
@@ -320,7 +320,7 @@
       "time_in_recorded_by": null,
       "checkin_code_submitted": null,
       "created_at": { "$hoursFromNow": -26 },
-      "is_late_file": true,
+      "is_late_filing": true,
       "late_filing_reason": "Forgot to file before leaving."
     }
   }

@@ -1,9 +1,9 @@
 [
   {
-    "id": "demoCheck1",
+    "id": "2026-12-01veritylim@example.com",
     "data": {
       "user_id": "$uid:veritylim@example.com",
-      "date": { "$ts": "2026-12-01T00:00:00+08:00" },
+      "date": { "$ts": "2026-12-01" },
       "present": true,
       "has_permit": false,
       "checked_by": "$uid:admin.demo@example.com",
