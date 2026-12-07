@@ -64,7 +64,56 @@ class DelinquencyService {
   /// ones to OVERDUE, and flags each. Returns how many logs it created.
   /// Called by the admin dashboard on load.
   Future<int> sweep() async {
-    return sweepOverdue(clock.now());
+    final now = clock.now();
+    final permits = _db.collection('permits');
+    var created = 0;
+    // ACTIVE permits past the curfew, set OVERDUE and flag.
+    final active = await permits
+        .where('permit_status', isEqualTo: PermitStatus.active.value)
+        .get();
+    for (final doc in active.docs) {
+      created += await _db.runTransaction<int>((tx) async {
+        final snap = await tx.get(doc.reference);
+        if (!snap.exists) return 0;
+        final permit = PermitModel.fromFirestore(snap, null);
+        if (!permit.isOverdueAt(now)) return 0;
+        final log = _db.collection('delinquency_logs').doc('${doc.id}_late_check_in');
+        final existing = await tx.get(log);
+        tx.update(doc.reference, {'permit_status': PermitStatus.overdue.value});
+        if (existing.exists) return 0;
+        tx.set(log, DelinquencyLogModel(
+          id: log.id,
+          userId: permit.userId,
+          permitId: doc.id,
+          violationType: ViolationType.lateCheckIn,
+          violationDescription: 'Not returned by curfew',
+        ).toFirestore());
+        return 1;
+      });
+    }
+    // COMPLETED permits that returned after the curfew and have no log, flag.
+    final completed = await permits
+        .where('permit_status', isEqualTo: PermitStatus.completed.value)
+        .get();
+    for (final doc in completed.docs) {
+      created += await _db.runTransaction<int>((tx) async {
+        final snap = await tx.get(doc.reference);
+        if (!snap.exists) return 0;
+        final permit = PermitModel.fromFirestore(snap, null);
+        if (!permit.isLate) return 0;
+        final log = _db.collection('delinquency_logs').doc('${doc.id}_late_check_in');
+        if ((await tx.get(log)).exists) return 0;
+        tx.set(log, DelinquencyLogModel(
+          id: log.id,
+          userId: permit.userId,
+          permitId: doc.id,
+          violationType: ViolationType.lateCheckIn,
+          violationDescription: 'Returned after curfew',
+        ).toFirestore());
+        return 1;
+      });
+    }
+    return created;
   }
   /// Flag a permit once per reason. Existing logs are never overwritten.
   Future<void> flagPermit(String permitId, DelinquencyReason reason) async {
