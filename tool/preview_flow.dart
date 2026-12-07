@@ -6,7 +6,7 @@ import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dar
 import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
-import 'package:permission_app/features/presentation/dormer/shell/student_history_screen.dart';
+import 'package:permission_app/features/presentation/dormer/student_history_screen.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';

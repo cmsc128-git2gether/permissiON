@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer/shell/student_history_screen.dart';
+import 'package:permission_app/features/presentation/dormer/student_history_screen.dart';
 import 'package:permission_app/features/presentation/widgets/permit_card.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
