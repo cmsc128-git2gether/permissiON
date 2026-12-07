@@ -16,7 +16,7 @@ import 'package:permission_app/router/app_router.dart' show studentRoutes;
 // File imports
 import '../features/presentation/auth_notifier.dart';
 import '../features/presentation/dormer/dormer_dashboard.dart';
-import '../features/presentation/dormer/shell/student_history_screen.dart';
+import '../features/presentation/dormer/student_history_screen.dart';
 
 import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';
@@ -111,6 +111,7 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
                 givenName: req.filer.givenName,
                 roomNum: req.filer.roomNum,
                 floor: req.filer.floor,
+                wing: req.filer.wing,
                 permitType: req.type,
                 destination: req.destination,
                 purpose: req.purpose,

@@ -23,6 +23,7 @@ class PermitModel {
   final String? qrId;                 // FK -> qr/{qr_id}; null on default
   final DateTime createdAt;
   final int? floor;                // null on permits filed before this field existed
+  final String wing;
   final bool isLateFiling;         // filed after the 6 PM cutoff
   final String? lateFilingReason;  // required when isLateFiling
 
@@ -47,6 +48,7 @@ class PermitModel {
     this.qrId,
     required this.createdAt,
     this.floor,
+    this.wing = '',
     this.isLateFiling = false,
     this.lateFilingReason,
   });
@@ -122,6 +124,7 @@ class PermitModel {
       qrId: data['qr_id'],
       createdAt: (data['created_at'] as Timestamp?)?.toDate() ?? DateTime.now(),
       floor: data['floor'] as int?,
+      wing: data['wing'] as String? ?? '',
       isLateFiling: data['is_late_filing'] ?? false,
       lateFilingReason: data['late_filing_reason'],
     );
@@ -150,6 +153,7 @@ class PermitModel {
       'qr_id': qrId,
       'created_at': Timestamp.fromDate(createdAt),
       'floor': floor,
+      'wing': wing,
       'is_late_filing': isLateFiling,
       'late_filing_reason': lateFilingReason,
     };

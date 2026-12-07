@@ -53,12 +53,17 @@ Future<void> main() async {
         givenName: 'Test',
         roomNum: '131',
         floor: 1,
+        wing: "LOWER_GIRLS"
       ),
       createPermit: (request, {lateReason}) async {
         final data = {
           'user_id': request.userId,
+          'surname': request.filer.surname,
+          'given_name': request.filer.givenName,
           'full_name': '${request.filer.givenName} ${request.filer.surname}',
           'room_num': request.filer.roomNum,
+          'floor': request.filer.floor,
+          'wing': request.filer.wing,
           'permit_type': request.type.name.toUpperCase(),
           'destination': request.destination,
           'purpose': request.purpose,
@@ -68,6 +73,7 @@ Future<void> main() async {
           'permit_status': 'PENDING',
           'disapproval_reason': null,
           'actual_time_in': null,
+          'is_late_filing': lateReason != null,
           'late_filing_reason': lateReason,
           'created_at': Timestamp.fromDate(_previewNow()),
         };

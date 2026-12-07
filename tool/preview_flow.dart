@@ -56,6 +56,7 @@ Map<String, dynamic> _permit(String status, {DateTime? actualTimeIn}) => {
       'full_name': 'Name, Test',
       'room_num': '131',
       'floor': 1,
+      'wing': "LOWER_GIRLS",
       'permit_type': 'LATE',
       'destination': 'Bangs',
       'purpose': 'study',
@@ -98,7 +99,6 @@ Future<void> main() async {
       userId: _userId,
       displayName: 'Test Name',
     ),
-    // Remove this line if you did not add historyBuilder to createRouter.
     historyBuilder: (_) =>
         StudentHistoryScreen(service: service, userId: _userId),
     newPermitBuilder: (context) {
@@ -112,6 +112,7 @@ Future<void> main() async {
           givenName: 'Test',
           roomNum: '131',
           floor: 1,
+          wing: 'LOWER_GIRLS',
         ),
         createPermit: (request, {lateReason}) async {
           final data = {
@@ -121,6 +122,7 @@ Future<void> main() async {
             'full_name': '${request.filer.surname}, ${request.filer.givenName}',
             'room_num': request.filer.roomNum,
             'floor': request.filer.floor,
+            'wing': request.filer.wing,
             'permit_type': request.type.name.toUpperCase(),
             'destination': request.destination,
             'purpose': request.purpose,
