@@ -6,8 +6,22 @@ import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart'; 
 import 'package:permission_app/utils/firestore_utils.dart';
 import 'package:clock/clock.dart';
+import 'package:mocktail/mocktail.dart';
+// ignore_for_file: subtype_of_sealed_class
+// Mocks used to make `permits/{id}.update()` fail like a rules denial.
+// FakeFirebaseFirestore does not enforce security rules, so the real
+// permission-denied behaviour is covered by the emulator rules tests instead.
+class _MockFirestore extends Mock implements FirebaseFirestore {}
+class _MockCollection extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+class _MockDoc extends Mock
+    implements DocumentReference<Map<String, dynamic>> {}
 
 void main() {
+  setUpAll(() {
+  // mocktail needs a fallback value for any() on a Map argument
+  registerFallbackValue(<Object, Object?>{});
+});
   late FakeFirebaseFirestore db;
   late PermitService permitService;
 
@@ -20,7 +34,8 @@ void main() {
     return PermitModel(
       id: id,
       userId: userId,
-      fullName: 'Test Name',
+      surname: 'Name', 
+      givenName: 'Test',
       roomNum: '131',
       permitType: type,
       destination: 'Bangs',
@@ -409,7 +424,23 @@ void main() {
 
       // run the service with the clock frozen at `now`
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p1', at: timeIn);
+        await permitService.recordTimeIn('p1', 'admin1', at: timeIn);
+      });
+
+      final data = (await db.collection('permits').doc('p1').get()).data()!;
+
+      expect(data['permit_status'], PermitStatus.completed.value);
+      expect(parseTimestamp(data['actual_time_in']), timeIn);
+    });
+
+    test('OVERDUE PERMIT can be completed manually with actual_time_in', () async {
+      final samplePermit =
+          createMockPermit(id: 'p1', userId: 'user_123', status: PermitStatus.overdue);
+      await db.collection('permits').doc('p1').set(samplePermit.toFirestore());
+
+      // run the service with the clock frozen at `now`
+      await withClock(Clock.fixed(now), () async {
+        await permitService.recordTimeIn('p1', 'admin1', at: timeIn);
       });
 
       final data = (await db.collection('permits').doc('p1').get()).data()!;
@@ -425,7 +456,7 @@ void main() {
 
       // run the service with the clock frozen at `now`
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p1');
+        await permitService.recordTimeIn('p1', 'admin1');
       });
 
       final data = (await db.collection('permits').doc('p1').get()).data()!;
@@ -439,7 +470,7 @@ void main() {
       await db.collection('permits').doc('p1').set(p.toFirestore());
 
       await withClock(Clock.fixed(now), () async {
-        await permitService.recordTimeIn('p1', at: now);
+        await permitService.recordTimeIn('p1', 'admin1', at: now);
       });
 
       final data = (await db.collection('permits').doc('p1').get()).data()!;
@@ -452,7 +483,7 @@ void main() {
 
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          () => permitService.recordTimeIn('p1', at: now.add(const Duration(hours: 1))),
+          () => permitService.recordTimeIn('p1', 'admin1', at: now.add(const Duration(hours: 1))),
           throwsArgumentError,
         );
       });
@@ -465,20 +496,20 @@ void main() {
     test('throws StateError for a missing permit', () async {
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          permitService.recordTimeIn('does_not_exist'),
+          permitService.recordTimeIn('does_not_exist', 'does_not_exist'),
           throwsStateError,
         );
       });
     });
 
-    test('throws StateError for a non-ACTIVE permit', () async {
+    test('throws StateError for a non-ACTIVE or non-OVERDUE permit', () async {
       final pending =
           createMockPermit(id: 'p2', userId: 'user_123', status: PermitStatus.pending);
       await db.collection('permits').doc('p2').set(pending.toFirestore());
 
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          permitService.recordTimeIn('p2'),
+          permitService.recordTimeIn('p2', 'admin1',),
           throwsStateError,
         );
       });
@@ -494,10 +525,17 @@ void main() {
 
       await withClock(Clock.fixed(now), () async {
         await expectLater(
-          permitService.recordTimeIn('p3'),
+          permitService.recordTimeIn('p3', 'admin1'),
           throwsStateError,
         );
       });
+    });
+
+    test('PENDING permit cannot have a time-in', () async {
+      final p = createMockPermit(id: 'p2', userId: 'user_123', status: PermitStatus.pending);
+      await db.collection('permits').doc('p2').set(p.toFirestore());
+
+      await expectLater(permitService.recordTimeIn('p2', 'admin1', at: timeIn), throwsStateError);
     });
   });
 
@@ -538,6 +576,140 @@ void main() {
       final list = await permitService.listenToAllPermits(limit: 2).first;
 
       expect(list.map((p) => p.id), ['c', 'b']);
+    });
+  });
+  group('AS5 / AS2 check-in regression', () {
+    final now = DateTime.utc(2026, 12, 1, 12);
+    Future<void> seed(PermitStatus status, {bool returned = false}) async {
+      await db.collection('permits').doc('p').set({
+        ...createMockPermit(id: 'p', userId: 'student1', status: status).toFirestore(),
+        'actual_time_in': returned ? Timestamp.fromDate(now) : null,
+      });
+    }
+    test('recordTimeIn completes OVERDUE and rejects duplicate return', () async {
+      await seed(PermitStatus.overdue);
+      await withClock(Clock.fixed(now), () async {
+        await permitService.recordTimeIn('p', 'admin1');
+        await expectLater(permitService.recordTimeIn('p', 'admin1'), throwsStateError);
+      });
+      final data = (await db.collection('permits').doc('p').get()).data()!;
+      expect(data['permit_status'], 'COMPLETED');
+      expect(data['actual_time_in'], Timestamp.fromDate(now));
+    });
+
+    for (final status in [PermitStatus.active, PermitStatus.overdue]) {
+      test('generates and replaces six-digit code for ${status.value}', () async {
+        await seed(status);
+        final ref = db.collection('checkin_codes').doc('p');
+        await ref.set({'code_status': 'CANCELLED', 'old_field': true});
+        final code = await withClock(Clock.fixed(now), () =>
+            permitService.generateCheckinCode('admin1', 'p'));
+        expect(code, matches(RegExp(r'^\d{6}$')));
+        final data = (await ref.get()).data()!;
+        expect(data['code'], code);
+        expect(data['generated_by'], 'admin1');
+        expect(data['expires_at'], Timestamp.fromDate(now.add(const Duration(minutes: 5))));
+        for (final key in ['code_status', 'checkin_at', 'checkin_by']) {
+          expect(data, containsPair(key, null));
+        }
+        expect(data.containsKey('old_field'), isFalse);
+      });
+    }
+    test('code generation rejects missing, ineligible and returned permits', () async {
+      await expectLater(permitService.generateCheckinCode('admin1', 'missing'), throwsStateError);
+      for (final status in PermitStatus.values.where((s) => s != PermitStatus.active && s != PermitStatus.overdue)) {
+        await seed(status);
+        await expectLater(permitService.generateCheckinCode('admin1', 'p'), throwsStateError);
+      }
+      await seed(PermitStatus.overdue, returned: true);
+      await expectLater(permitService.generateCheckinCode('admin1', 'p'), throwsStateError);
+      expect((await db.collection('checkin_codes').get()).docs, isEmpty);
+    });
+  });
+    group('PermitService - submitCheckinCode', () {
+    Future<void> seedActive() async {
+      await db.collection('permits').doc('p').set({
+        ...createMockPermit(id: 'p', userId: 'student1', status: PermitStatus.active)
+            .toFirestore(),
+        'actual_time_in': null,
+      });
+    }
+
+    Future<Map<String, dynamic>> load() async =>
+        (await db.collection('permits').doc('p').get()).data()!;
+
+    // A service whose permits update() fails with the given Firestore error code.
+    // FakeFirebaseFirestore never denies writes, so a mock is needed here.
+    PermitService serviceFailingWith(String code) {
+      final mockDb = _MockFirestore();
+      final col = _MockCollection();
+      final doc = _MockDoc();
+      when(() => mockDb.collection('permits')).thenReturn(col);
+      when(() => col.doc('p')).thenReturn(doc);
+      when(() => doc.update(any())).thenAnswer(
+        (_) => Future.error(
+            FirebaseException(plugin: 'cloud_firestore', code: code)),
+      );
+      return PermitService(firestore: mockDb);
+    }
+
+    //=== payload ===
+    test('writes COMPLETED, the submitted code and a server time-in', () async {
+      await seedActive();
+
+      await permitService.submitCheckinCode('student1', 'p', '123456');
+
+      final data = await load();
+      expect(data['permit_status'], PermitStatus.completed.value);
+      expect(data['checkin_code_submitted'], '123456');
+      expect(data['actual_time_in'], isA<Timestamp>());
+    });
+
+    test('changes only the three allowed fields', () async {
+      await seedActive();
+      final before = await load();
+
+      await permitService.submitCheckinCode('student1', 'p', '123456');
+
+      final after = await load();
+      final changed = after.keys
+          .where((k) => !before.containsKey(k) || before[k] != after[k])
+          .toSet();
+      expect(
+        changed,
+        {'permit_status', 'actual_time_in', 'checkin_code_submitted'},
+      );
+    });
+
+    test('does not touch checkin_codes (the rules do the comparing)', () async {
+      await seedActive();
+      await db.collection('checkin_codes').doc('p').set({'code': '123456'});
+
+      await permitService.submitCheckinCode('student1', 'p', '000000');
+
+      final codeDoc =
+          (await db.collection('checkin_codes').doc('p').get()).data()!;
+      expect(codeDoc, {'code': '123456'});
+    });
+
+    //=== error mapping ===
+    test('maps permission-denied to StateError("Wrong or expired code")',
+        () async {
+      await expectLater(
+        serviceFailingWith('permission-denied')
+            .submitCheckinCode('student1', 'p', '000000'),
+        throwsA(isA<StateError>()
+            .having((e) => e.message, 'message', 'Wrong or expired code')),
+      );
+    });
+
+    test('rethrows other Firebase errors unchanged', () async {
+      await expectLater(
+        serviceFailingWith('unavailable')
+            .submitCheckinCode('student1', 'p', '123456'),
+        throwsA(isA<FirebaseException>()
+            .having((e) => e.code, 'code', 'unavailable')),
+      );
     });
   });
 }

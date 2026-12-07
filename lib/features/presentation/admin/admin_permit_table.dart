@@ -1,0 +1,116 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:permission_app/features/presentation/widgets/status_chip.dart';
+import 'package:permission_app/models/data_enums.dart';
+import 'package:permission_app/models/permit_model.dart';
+
+const _rose = Color(0xFFA8486A);
+const _actionSize = Size(72, 28);
+
+String _label(Enum e) => e.name[0].toUpperCase() + e.name.substring(1);
+
+class PermitTable extends StatelessWidget {
+  const PermitTable({super.key, required this.rows, this.onOpen});
+  final List<PermitModel> rows;
+  final void Function(PermitModel permit)? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal, // narrow widths
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: c.maxWidth),
+          child: SingleChildScrollView(
+            child: DataTable(
+              dataRowMinHeight: 48,
+              dataRowMaxHeight: double.infinity,
+              border: TableBorder.all(color: const Color(0xFF9A9A9A)),
+              headingRowColor: const WidgetStatePropertyAll(Color(0xFFE6E6EA)),
+              headingTextStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+              columnSpacing: 24,
+              columns: const [
+                DataColumn(label: Text('NAME')),
+                DataColumn(label: Text('ROOM NO.')),
+                DataColumn(label: Text('TYPE')),
+                DataColumn(label: Text('DESTINATION')),
+                DataColumn(label: Text('PURPOSE')),
+                DataColumn(label: Text('STATUS')),
+                DataColumn(label: Text('ACTION')),
+              ],
+              rows: rows
+                  .map((p) => _permitRow(p, onOpen: () => onOpen?.call(p)))
+                  .toList(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+DataRow _permitRow(
+  PermitModel item, {
+  required VoidCallback onOpen,
+}) {
+  return DataRow(
+    color: item.isLateFiling
+        ? WidgetStatePropertyAll(Colors.amber.withValues(alpha: 0.12))
+        : null,
+    cells: [
+      DataCell(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.fullName),
+              if (item.isLateFiling) ...[
+                Chip(
+                  label: const Text('Late filing'),
+                  backgroundColor: Colors.amber.shade200,
+                  visualDensity: VisualDensity.compact,
+                ),
+                Text(item.lateFilingReasonOrDefault),
+              ],
+            ],
+          ),
+        ),
+      ),
+      DataCell(Text(item.roomNum)),
+      DataCell(Text(_label(item.permitType))),
+      DataCell(Text(item.destination)),
+      DataCell(Text(item.purpose)),
+      DataCell(StatusChip(item.permitStatus)),
+      DataCell(
+        item.permitStatus == PermitStatus.pending
+            ? FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _rose,
+                  minimumSize: _actionSize,
+                  padding: EdgeInsets.zero,
+                  textStyle: const TextStyle(fontSize: 12),
+                ),
+                onPressed: onOpen,
+                child: const Text('Review'),
+              )
+            : OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _rose,
+                  side: const BorderSide(color: _rose),
+                  minimumSize: _actionSize,
+                  padding: EdgeInsets.zero,
+                  textStyle: const TextStyle(fontSize: 12),
+                ),
+                onPressed: onOpen,
+                child: const Text(
+                  'View',
+                ), // mockup says View; issue says Details
+              ),
+      ),
+    ],
+  );
+}

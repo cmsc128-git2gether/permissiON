@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:permission_app/features/presentation/admin_permit_history_screen.dart';
+import 'package:permission_app/features/presentation/admin/admin_permit_history_screen.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/models/data_enums.dart';
 
@@ -17,7 +17,8 @@ PermitModel createSamplePermit({
   return PermitModel(
     id: id,
     userId: 'test_user_001',
-    fullName: name,
+    surname: name,
+    givenName: '',
     roomNum: '101',
     permitType: PermitType.late,
     destination: 'Beans and Bubbles',

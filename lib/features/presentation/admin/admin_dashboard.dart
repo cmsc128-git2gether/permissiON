@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import '../authentication/data/auth_repository.dart';
+import '../../authentication/data/auth_repository.dart';
 
 // Homepage for admin accounts
 class AdminDashboardScreen extends StatelessWidget {

@@ -5,14 +5,6 @@ import 'package:permission_app/theme/app_theme.dart';
 import 'package:permission_app/utils/format.dart';
 import 'package:permission_app/models/permit_model.dart';
 
-//get the last 4 digits of the permit ID for display, or "----" if the ID is empty
-extension PermitDisplay on PermitModel {
-  String get displayNumber {
-    if (id.isEmpty) return '----';
-    return id.length <= 4 ? id : id.substring(id.length - 4);
-  }
-}
-
 //card that shows the details of a permit, with optional student info and action button
 class PermitCard extends StatefulWidget {
   const PermitCard({
@@ -20,6 +12,7 @@ class PermitCard extends StatefulWidget {
     required this.permit,
     this.showStudent = false,
     this.collapsible = false,
+    this.initiallyOpen,
     this.actionLabel,
     this.onAction,
   });
@@ -27,6 +20,7 @@ class PermitCard extends StatefulWidget {
   final PermitModel permit;
   final bool showStudent;
   final bool collapsible;
+  final bool? initiallyOpen;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -35,7 +29,7 @@ class PermitCard extends StatefulWidget {
 }
 
 class _PermitCardState extends State<PermitCard> {
-  late bool _open = !widget.collapsible;
+  late bool _open = widget.initiallyOpen ?? !widget.collapsible;
 
   @override
   Widget build(BuildContext context) {
@@ -43,46 +37,69 @@ class _PermitCardState extends State<PermitCard> {
     final reason = p.lateFilingReason?.trim();
     final theme = Theme.of(context);
 
-    return Card(
+    // Aligns detail labels directly under the first letter of "WEEKEND PERMIT"
+    const double contentIndent = 32.0;
+
+       return Card(
+      elevation: 2,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             StatusChip(p.permitStatus, expanded: true),
             const SizedBox(height: AppSpacing.md),
-            //header row with permit type and number, and expand/collapse icon if collapsible
+            //header row with chevron on left, permit type and number
             InkWell(
               onTap: widget.collapsible
                   ? () => setState(() => _open = !_open)
                   : null,
-              //necessary info before the details are shown, so always show it even if the card is collapsed
               child: Row(
                 children: [
+                  if (widget.collapsible) ...[
+                    Icon(
+                      _open ? Icons.expand_less : Icons.expand_more,
+                      size: 24,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
                   Text(
                     '${p.permitType.value} PERMIT',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: AppSpacing.md),
                   Text(
                     '#${p.displayNumber}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const Spacer(),
-                  if (widget.collapsible)
-                    Icon(_open ? Icons.expand_less : Icons.expand_more),
                 ],
               ),
             ),
+            //collapsed preview row
+            if (!_open) ...[
+              Padding(
+                padding: EdgeInsets.only(
+                  top: AppSpacing.sm,
+                  bottom: AppSpacing.xs,
+                  left: widget.collapsible ? contentIndent : AppSpacing.xs,
+                  right: AppSpacing.xs,
+                ),
+                child: DetailRow(
+                  'Expected Return',
+                  formatDateTime(p.expectedTimeIn),
+                ),
+              ),
+            ],
             if (_open) ...[
               Padding(
-                padding: const EdgeInsets.only(
+                padding: EdgeInsets.only(
                   top: AppSpacing.md,
-                  left: AppSpacing.md,
+                  left: widget.collapsible ? contentIndent : AppSpacing.xs,
                   right: AppSpacing.xs,
                 ),
                 //show the details of the permit in a column of DetailRow widgets
@@ -119,9 +136,6 @@ class _PermitCardState extends State<PermitCard> {
                             ),
                           ),
                         ),
-                        //show the reason for late filing, or "No reason given" if none was provided
-                        //text.rich to bold the "Late filing:" label and keep the reason normal weight
-                        //yes it is that convuluted to bold text in dart, i hate it too
                         child: Text.rich(
                           TextSpan(
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -148,12 +162,15 @@ class _PermitCardState extends State<PermitCard> {
               ),
               //show the action button if provided
               if (widget.actionLabel != null && widget.onAction != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.lg),
+                  child: SizedBox(
+                    width: 155,
                     child: ElevatedButton(
                       onPressed: widget.onAction,
+                      style: ElevatedButton.styleFrom(
+                        shape: const StadiumBorder(),
+                      ),
                       child: Text(widget.actionLabel!),
                     ),
                   ),

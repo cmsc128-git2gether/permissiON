@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:clock/clock.dart'; // injects clock
 import '../models/data_enums.dart';
@@ -113,7 +114,8 @@ class PermitService {
   //admin manual override of a permit's status, for now throws unimplemented error
   // issue #44
   Future<void> recordTimeIn(
-    String permitId, {
+    String permitId,
+    String adminId, {
     DateTime? at,
   }) async {
     // validates time is not future
@@ -134,9 +136,10 @@ class PermitService {
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
-      // non-ACTIVE permit
-      if (snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-        throw StateError('Only ACTIVE permits can have a recorded time-in.');
+      // non-ACTIVE permit, non-OVERDUE permit
+      if (snapshot.data()!['permit_status'] != PermitStatus.active.value
+      && snapshot.data()!['permit_status'] != PermitStatus.overdue.value) {
+        throw StateError('Only ACTIVE or OVERDUE permits can have a recorded time-in.');
       }
       // already has a time-in
       if (snapshot.data()!['actual_time_in'] != null) {
@@ -147,6 +150,7 @@ class PermitService {
       transaction.update(ref, {
         //'actual_time_in': at != null ? toTimestamp(at) : FieldValue.serverTimestamp(),
         'actual_time_in': toTimestamp(at ?? clock.now()), // injected clock.now() instead of server timestamp
+        'time_in_recorded_by': adminId,
         'permit_status':PermitStatus.completed.value,
       });
     });
@@ -239,4 +243,58 @@ class PermitService {
   Future<int> expireStalePending() async {
     throw UnimplementedError('expireStalePending');
   }
+
+/// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
+/// stored in checkin_codes/{permitId}, replacing any older one.
+/// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
+Future<String> generateCheckinCode(String adminId, String permitId) async {
+  final code = Random.secure().nextInt(1000000).toString().padLeft(6, '0');
+  await _db.runTransaction((tx) async {
+    final permit = await tx.get(_permits.doc(permitId));
+    final data = permit.data();
+    if (data == null ||
+        (data['permit_status'] != PermitStatus.active.value &&
+         data['permit_status'] != PermitStatus.overdue.value) ||
+        data['actual_time_in'] != null) {
+      throw StateError('Permit is not eligible for check-in');
+    }
+    tx.set(_db.collection('checkin_codes').doc(permitId), {
+      'code': code,
+      'generated_by': adminId,
+      'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
+      'code_status': null,
+      'checkin_at': null,
+      'checkin_by': null,
+    });
+  });
+  return code;
+}
+
+/// Student submits the code; the rules compare it and stamp the time.
+/// StateError('Wrong or expired code') on permission-denied.
+Future<void> submitCheckinCode(
+    String userId, String permitId, String code) async {
+  try {
+    await _permits.doc(permitId).update({
+      'permit_status': PermitStatus.completed.value,
+      'actual_time_in': FieldValue.serverTimestamp(),
+      'checkin_code_submitted': code,
+    });
+  } on FirebaseException catch (e) {
+    if (e.code == 'permission-denied') {
+      throw StateError('Wrong or expired code');
+    }
+    rethrow;
+  }
+}
+
+// returns and counts ACTIVE and OVERDUE permits of resident/student
+Stream<int> countActivePermits(String userId) {
+  var query = _permits
+        .where('permit_status', whereIn: [PermitStatus.active.value, PermitStatus.overdue.value,])
+        .where('user_id', isEqualTo: userId);
+
+  return query.snapshots().map((snap) => snap.size).distinct();
+}
+
 }
