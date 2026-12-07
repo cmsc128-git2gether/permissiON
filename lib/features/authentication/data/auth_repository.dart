@@ -1,24 +1,29 @@
+// Package imports
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+
+// Project imports
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 import '../../../errors/auth_failure.dart';
 import '../../../errors/login_auth_error_messages.dart';
 import '../domain/auth_state.dart';
 import '../domain/user_model.dart';
-import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart'; 
 
 // Handles login state and loads the user's role
 class AuthRepository {
-  //Constructor declaration
+  // Constructor declaration
   AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
     : _auth = auth ?? FirebaseAuth.instance,
       _firestore = firestore ?? FirebaseFirestore.instance;
-  //Instance variable declarations
+
+  // Instance variable declarations
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
   static const _secondaryAppName = 'adminCreate';
+  static const minPasswordLength = 8; // confirm with the team
 
   /// Signs an existing user in with email and password.
   ///
@@ -36,9 +41,9 @@ class AuthRepository {
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(e.code, friendlyAuthError(e));
     } on FirebaseException catch (e) {
-      // Fallback for other Firebase errors such as network or backend issues
+      // Fallback for other Firebase errors such as network or backend issues.
       // Show a generic message while original code is kept for debugging, so
-      // internal details are not exposed to the user
+      // internal details are not exposed to the user.
       throw FirebaseAuthException(
         code: e.code,
         message: 'Authentication failed. Please try again.',
@@ -58,13 +63,13 @@ class AuthRepository {
     // Normalize the email so the same address is always stored the same way.
     final normalized = email.trim().toLowerCase();
     User? user;
-    // create the Firebase Auth account
+    // Create the Firebase Auth account
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
         email: normalized,
         password: password,
       );
-      user = cred.user!; //non-null after a successful sign-up
+      user = cred.user!; // non-null after a successful sign-up
     } on FirebaseAuthException catch (e) {
       // Map known Auth errors
       throw _mapError(e);
@@ -80,13 +85,85 @@ class AuthRepository {
       await _firestore.collection('users').doc(user.uid).set({
         'email': normalized,
         'access_level': 'end_user', // default role
-        'created_at':
-            FieldValue.serverTimestamp(), // Server-side time avoids client clock issues.
+        'created_at': FieldValue
+            .serverTimestamp(), // Server-side time avoids client clock issues.
       });
     } catch (_) {
-      //Roll back, so the email is not stranded in an unusable state.
+      // Roll back, so the email is not stranded in an unusable state.
       await user.delete();
       rethrow; // Let the caller know sign-up failed.
+    }
+  }
+
+  /// Sends a password reset link to [email].
+  /// Silently returns if the user does not exist to prevent email enumeration.
+  Future<void> sendPasswordReset(String email) async {
+    final trimmed = email.trim().toLowerCase();
+    if (trimmed.isEmpty) {
+      throw AuthFailure('empty-email', 'Enter your email.');
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: trimmed);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') return; // looks like success
+      throw AuthFailure(
+        e.code,
+        switch (e.code) {
+          'invalid-email' => 'Enter a valid email.',
+          'too-many-requests' => 'Too many attempts. Try again later.',
+          'network-request-failed' => 'No connection. Check your internet.',
+          _ => 'Could not send the link. Try again.',
+        },
+      );
+    }
+  }
+
+  /// Reauthenticates the current user with [currentPassword] and updates
+  /// their password to [newPassword].
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw AuthFailure('unauthenticated', 'You need to be signed in.');
+    }
+    // Local checks first, so no network call on bad input.
+    if (currentPassword.isEmpty) {
+      throw AuthFailure('empty-password', 'Enter your current password.');
+    }
+    if (newPassword.length < minPasswordLength) {
+      throw AuthFailure(
+        'weak-password',
+        'New password must be at least $minPasswordLength characters.',
+      );
+    }
+    if (newPassword == currentPassword) {
+      throw AuthFailure(
+        'same-password',
+        'New password must be different from the current one.',
+      );
+    }
+    try {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: currentPassword),
+      );
+      await user.updatePassword(newPassword);
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(
+        e.code,
+        switch (e.code) {
+          'wrong-password' || 'invalid-credential' =>
+            'Current password is incorrect',
+          'weak-password' => 'That password is too weak. Choose a stronger one.',
+          'requires-recent-login' =>
+            'Please sign in again, then try once more.',
+          'too-many-requests' => 'Too many attempts. Try again later.',
+          'network-request-failed' => 'No connection. Check your internet.',
+          _ => 'Could not change your password. Try again.',
+        },
+      );
     }
   }
 
@@ -211,15 +288,12 @@ class AuthRepository {
             firebaseUser.email ?? '',
           ),
         );
-      } catch (e) {
+  } catch (e) {
         debugPrint('Failed to load user doc: $e');
         yield AuthState.notSetUp;
       }
     }
   }
-// for PermitFiler
-
-// ...inside class AuthRepository:
 
   /// The student's details for permit filing. Throws if the profile is
   /// missing or incomplete, which makes the wizard block filing.
@@ -263,7 +337,7 @@ class AuthRepository {
       'user-not-found' => 'Incorrect email or password.',
       // Admin account creation errors.
       'email-already-in-use' => 'That email is already registered.',
-      'weak-password' => 'Password is too weak (min 6 characters).',
+      'weak-password' => 'Password is too weak (min 8 characters).',
       // Also applies to admin account creation.
       'invalid-email' => 'Please enter a valid email address.',
       // Catch-all for unexpected codes so raw Firebase never reaches the user
@@ -277,4 +351,32 @@ class AuthRepository {
       email: e.email,
     );
   }
+
+  /// Updates the signed-in user's phone number in `end_user_profiles/{uid}`.
+  Future<void> updatePhoneNum(String newPhoneNum) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw AuthFailure('unauthenticated', 'You need to be signed in.');
+    }
+    final trimmed = newPhoneNum.trim();
+    if (trimmed.isEmpty) {
+      throw AuthFailure('empty-phone', 'Enter a valid phone number.');
+    }
+    try {
+      await _firestore.collection('end_user_profiles').doc(user.uid).update({
+        'phone_num': trimmed,
+      });
+    } on FirebaseException catch (e) {
+      throw AuthFailure(
+        e.code,
+        switch (e.code) {
+          'permission-denied' => 'You do not have permission to update this profile.',
+          'not-found' => 'Profile not found.',
+          'network-request-failed' => 'No connection. Check your internet.',
+          _ => 'Could not update phone number. Try again.',
+        },
+      );
+    }
+  }
+
 }
