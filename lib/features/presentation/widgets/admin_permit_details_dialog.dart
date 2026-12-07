@@ -13,13 +13,13 @@ class PermitDetailsDialog extends StatelessWidget {
     required this.permit,
     this.onApprove,
     this.onDeny,
-    this.onSendQr,
+    this.onSendCode,
   });
 
   final PermitModel permit;
   final Future<void> Function()? onApprove;
   final Future<void> Function()? onDeny;
-  final VoidCallback? onSendQr;
+  final VoidCallback? onSendCode;
 
   static final _date = DateFormat('MMM d, y');
   static final _time = DateFormat('h:mm a');
@@ -79,12 +79,12 @@ class PermitDetailsDialog extends StatelessWidget {
               onDeny != null)
             PermitActionButtons(onApprove: onApprove!, onDeny: onDeny!)
           else if (permit.permitStatus == PermitStatus.active &&
-              onSendQr != null)
+              onSendCode != null)
             SizedBox(
               width: double.infinity,
               height: 48,
               child: OutlinedButton(
-                onPressed: onSendQr,
+                onPressed: onSendCode,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFA8486A),
                   side: const BorderSide(color: Color(0xFFA8486A)),
@@ -93,7 +93,7 @@ class PermitDetailsDialog extends StatelessWidget {
                   ),
                 ),
                 child: const Text(
-                  'Send QR Code',
+                  'Send Check-in Code',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

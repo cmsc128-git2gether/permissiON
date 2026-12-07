@@ -72,7 +72,12 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
   void _openDetails(PermitModel permit) {
     showDialog(
       context: context,
-      builder: (_) => PermitDetailsDialog(permit: permit),
+      builder: (_) => PermitDetailsDialog(
+        permit: permit,
+        onApprove: () async {},
+        onDeny: () async {},
+        onSendCode: () {},
+        ),
     );
   }
 
