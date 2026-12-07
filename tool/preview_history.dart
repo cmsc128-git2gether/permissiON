@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 // Project imports
 import 'package:permission_app/features/presentation/dormer_dashboard.dart';
-import 'package:permission_app/features/presentation/permits/permit_request.dart';
-import 'package:permission_app/features/presentation/permits/permit_wizard_screen.dart';
-import 'package:permission_app/features/presentation/permits/start_filing.dart';
-import 'package:permission_app/features/presentation/shell/student_history_screen.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
+import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
+import 'package:permission_app/features/presentation/dormer/shell/student_history_screen.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/late_filing_dialog.dart';
-import 'package:permission_app/features/presentation/permits/start_filing.dart';
+import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
+import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
 import 'package:permission_app/router/app_router.dart';
 
 /// A UTC instant whose Manila wall clock reads h:m.

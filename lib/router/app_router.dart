@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/shell/app_shell.dart';
-import 'package:permission_app/features/presentation/shell/placeholder_screen.dart';
+import 'package:permission_app/features/presentation/dormer/shell/app_shell.dart';
+import 'package:permission_app/features/presentation/dormer/shell/placeholder_screen.dart';
 
 class AppRoutes {
   static const home = '/home';

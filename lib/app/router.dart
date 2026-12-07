@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:permission_app/features/presentation/admin/pending_permits.page.dart';
-import 'package:permission_app/features/presentation/permits/permit_wizard_screen.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
 // import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart';
@@ -16,7 +16,7 @@ import 'package:permission_app/router/app_router.dart' show studentRoutes;
 // File imports
 import '../features/presentation/auth_notifier.dart';
 import '../features/presentation/dormer_dashboard.dart';
-import '../features/presentation/shell/student_history_screen.dart';
+import '../features/presentation/dormer/shell/student_history_screen.dart';
 
 import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';

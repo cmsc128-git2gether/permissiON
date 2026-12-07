@@ -6,7 +6,7 @@ import '../../../errors/auth_failure.dart';
 import '../../../errors/login_auth_error_messages.dart';
 import '../domain/auth_state.dart';
 import '../domain/user_model.dart';
-import 'package:permission_app/features/presentation/permits/permit_request.dart'; 
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart'; 
 
 // Handles login state and loads the user's role
 class AuthRepository {

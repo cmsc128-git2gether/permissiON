@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/late_filing_dialog.dart';
+import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
 
 void main() => runApp(const MaterialApp(home: _Preview()));
 
