@@ -104,10 +104,20 @@ permits/{permit_id}
 	created_at: TIMESTAMP
 
 checkin_codes/{permit_id}
-	permit_id
-	code_status: "DONE" | "CANCELLED" | "EXPIRED" 
-	created_at: TIMESTAMP, expires_at: TIMESTAMP
-	checkin_at: TIMESTAMP | NULL, checkin_by: user_id | NULL
+	code: 6-digit string
+	generated_by: admin_id
+	expires_at: TIMESTAMP (clock.now() + 5 minutes)
+	code_status, checkin_at, checkin_by: written as NULL, unused by the app
+	code_status: "DONE" | "CANCELLED" | "EXPIRED" | NULL (enum, and NULL when unused)
+	checkin_at: TIMESTAMP | NULL (NULL when unused)
+	checkin_by: user_id | NULL (NULL when unused)
+	
+room_checks/{checkId}
+	user_id, date: DATETIME
+	present: BOOL
+	has_permit: BOOL
+	checked_by: admin_id>
+	checked_at: TIMESTAMP | NULL
 
 delinquency_logs/{delinquency_id}
 	user_id, permit_id
