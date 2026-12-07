@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:permission_app/features/presentation/admin/pending_permits.page.dart';
-import 'package:permission_app/features/presentation/permits/permit_wizard_screen.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
 // import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart';
@@ -15,11 +15,14 @@ import 'package:permission_app/router/app_router.dart' show studentRoutes;
 
 // File imports
 import '../features/presentation/auth_notifier.dart';
-import '../features/presentation/dormer_dashboard.dart';
+import '../features/presentation/dormer/dormer_dashboard.dart';
+import '../features/presentation/dormer/student_history_screen.dart';
+
 import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';
 import '../features/presentation/admin/admin_shell.dart';
 import '../features/authentication/data/auth_repository.dart';
+
 
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
@@ -78,6 +81,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
         rootKey,
+        hasPending: () async {
+          final u = FirebaseAuth.instance.currentUser;
+          return u != null && await permitService.hasPendingPermit(u.uid);
+        },
         homeBuilder: (_) {
           final user = FirebaseAuth.instance.currentUser;
           // Can briefly be null while signing out; the redirect fixes it.
@@ -104,6 +111,7 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
                 givenName: req.filer.givenName,
                 roomNum: req.filer.roomNum,
                 floor: req.filer.floor,
+                wing: req.filer.wing,
                 permitType: req.type,
                 destination: req.destination,
                 purpose: req.purpose,
@@ -117,6 +125,11 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
               lateReason: lateReason,
             ),
           );
+        },
+        historyBuilder: (_) {
+          final user = FirebaseAuth.instance.currentUser;
+          if (user == null) return const SplashScreen();
+          return StudentHistoryScreen(service: permitService, userId: user.uid);
         },
       ),
 

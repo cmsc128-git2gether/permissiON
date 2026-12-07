@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
-import 'package:permission_app/features/presentation/permits/permit_request.dart';
-import 'package:permission_app/features/presentation/permits/permit_wizard_screen.dart';
-import 'package:permission_app/features/presentation/permits/start_filing.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
+import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
@@ -36,9 +36,12 @@ DateTime _previewNow() {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = FakeFirebaseFirestore(); // starts empty so new permits are obvious
+  final service = PermitService(firestore: db);
+
   final router = createRouter(
+    hasPending: () => service.hasPendingPermit(_userId),
     homeBuilder: (_) => StudentHomeScreen(
-      service: PermitService(firestore: db),
+      service: service,
       userId: _userId,
       displayName: _displayName,
     ),
@@ -50,12 +53,17 @@ Future<void> main() async {
         givenName: 'Test',
         roomNum: '131',
         floor: 1,
+        wing: "LOWER_GIRLS"
       ),
       createPermit: (request, {lateReason}) async {
         final data = {
           'user_id': request.userId,
+          'surname': request.filer.surname,
+          'given_name': request.filer.givenName,
           'full_name': '${request.filer.givenName} ${request.filer.surname}',
           'room_num': request.filer.roomNum,
+          'floor': request.filer.floor,
+          'wing': request.filer.wing,
           'permit_type': request.type.name.toUpperCase(),
           'destination': request.destination,
           'purpose': request.purpose,
@@ -65,6 +73,7 @@ Future<void> main() async {
           'permit_status': 'PENDING',
           'disapproval_reason': null,
           'actual_time_in': null,
+          'is_late_filing': lateReason != null,
           'late_filing_reason': lateReason,
           'created_at': Timestamp.fromDate(_previewNow()),
         };

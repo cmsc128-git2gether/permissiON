@@ -1,6 +1,8 @@
+// Package imports
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
-// import 'package:permission_app/features/presentation/widgets/detail_row.dart';
+
+// Project imports
+import 'package:permission_app/features/presentation/widgets/check_in_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/features/presentation/widgets/permit_card.dart';
@@ -8,7 +10,6 @@ import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
-// import 'package:permission_app/utils/format.dart';
 
 /// Statuses shown under "Current Active Permit".
 const _activeStatuses = {PermitStatus.active, PermitStatus.overdue};
@@ -16,6 +17,9 @@ const _activeStatuses = {PermitStatus.active, PermitStatus.overdue};
 /// The "(0/1)" counters in the section headings.
 const _maxActive = 1;
 const _maxPending = 1;
+
+/// Max width to keep the dashboard feeling like a phone layout on wider screens.
+const _maxContentWidth = 480.0;
 
 /// Homepage for end_user (dormer) accounts.
 class StudentHomeScreen extends StatefulWidget {
@@ -38,22 +42,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  void _showCheckInCode(PermitModel p) => showAppDialog<void>(
-        context,
-        title: 'Check-in code',
-        child: Center(
-          child: Text(
-            p.displayNumber.toString(), // swap for whatever your model calls it
-            style: Theme.of(context)
-                .textTheme
-                .displaySmall
-                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4),
-          ),
-        ),
-      );
-
-  /// A section that is always on screen. It shows its permits, or [empty]
-  /// when there are none, with a "(count/limit)" next to the heading.
+  /// A section that is always on screen, enclosed in a white shadowed
+  /// container. Shows its permits or [empty], with "(count/limit)" next to
+  /// the heading.
   Widget _section({
     required Key key,
     required String heading,
@@ -63,19 +54,41 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     bool initiallyOpen = true,
     String? actionLabel,
     void Function(PermitModel)? onAction,
-  }) =>
-      Column(
-        key: key,
+  }) {
+    final headingColor = AppTheme.sectionHeading.color ?? AppColors.ink;
+
+    return Container(
+      key: key,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: Color.fromRGBO(240, 217, 224, 1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text.rich(
             TextSpan(
-              style: AppTheme.sectionHeading,
+              style: AppTheme.sectionHeading.copyWith(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                shadows: [
+                  Shadow(offset: const Offset(0.5, 0), color: headingColor),
+                  Shadow(offset: const Offset(-0.5, 0), color: headingColor),
+                ],
+              ),
               children: [
                 TextSpan(text: heading),
                 TextSpan(
                   text: ' (${permits.length}/$limit)',
-                  style: const TextStyle(fontWeight: FontWeight.w400),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w400,
+                    shadows: [],
+                  ),
                 ),
               ],
             ),
@@ -84,21 +97,35 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           if (permits.isEmpty)
             empty
           else
-            for (final p in permits) ...[
+            for (int i = 0; i < permits.length; i++) ...[
               PermitCard(
-                permit: p,
+                permit: permits[i],
                 collapsible: true,
                 initiallyOpen: initiallyOpen,
                 actionLabel: actionLabel,
-                onAction: onAction == null ? null : () => onAction(p),
+                onAction:
+                    onAction == null ? null : () => onAction(permits[i]),
               ),
-              const SizedBox(height: AppSpacing.md),
+              if (i < permits.length - 1)
+                const SizedBox(height: AppSpacing.md),
             ],
         ],
+      ),
+    );
+  }
+
+  // Opens the check-in dialog for a given permit.
+  Future<void> _openCheckIn(PermitModel p) => showCheckinCodeDialog(
+        context,
+        service: widget.service,
+        userId: widget.userId,
+        permitId: p.id,
       );
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return StreamBuilder<List<PermitModel>>(
       stream: _permits,
       builder: (context, snap) {
@@ -113,60 +140,64 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         final pending =
             all.where((p) => p.permitStatus == PermitStatus.pending).toList();
 
-        final greeting = Theme.of(context)
-            .textTheme
-            .headlineMedium
+        final greeting = theme.textTheme.headlineMedium
             ?.copyWith(color: AppColors.heading);
 
-        return ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            Text(
-              'Your Current Permits',
-              style: greeting?.copyWith(
-                fontWeight: FontWeight.w900,
-                shadows: [
-                  Shadow(
-                    offset: const Offset(0.5, 0),
-                    color: greeting.color ?? AppColors.ink,
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: [
+                Text(
+                  'Your Current Permits',
+                  style: greeting?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    shadows: [
+                      Shadow(
+                        offset: const Offset(0.5, 0),
+                        color: greeting.color ?? AppColors.ink,
+                      ),
+                      Shadow(
+                        offset: const Offset(-0.5, 0),
+                        color: greeting.color ?? AppColors.ink,
+                      ),
+                    ],
                   ),
-                  Shadow(
-                    offset: const Offset(-0.5, 0),
-                    color: greeting.color ?? AppColors.ink,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _section(
+                  key: const Key('active_permit_card'),
+                  heading: 'Active',
+                  limit: _maxActive,
+                  permits: active,
+                  initiallyOpen: true,
+                  actionLabel: "I'm back",
+                  onAction: _openCheckIn,
+                  empty: const _SectionEmpty(
+                    key: Key('active_empty_state'),
+                    title: 'No active permit yet',
+                    message: 'Accepted permits will appear here once their '
+                        'scheduled time begins.',
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _section(
+                  key: const Key('pending_permit_card'),
+                  heading: 'Pending / Reviewed',
+                  limit: _maxPending,
+                  permits: pending,
+                  initiallyOpen: false,
+                  empty: const _SectionEmpty(
+                    key: Key('pending_empty_state'),
+                    title: 'Planning to head out?',
+                    message: "File a permit request using the '+' button below!",
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            _section(
-              key: const Key('active_permit_card'),
-              heading: 'Active',
-              limit: _maxActive,
-              permits: active,
-              initiallyOpen: true,
-              actionLabel: 'Check in',
-              onAction: _showCheckInCode,
-              empty: const _SectionEmpty(
-                key: Key('active_empty_state'),
-                title: 'No active permit yet',
-                message: 'Accepted permits will appear here once their '
-                    'scheduled time begins.',
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _section(
-              key: const Key('pending_permit_card'),
-              heading: 'Pending / Reviewed',
-              limit: _maxPending,
-              permits: pending,
-              initiallyOpen: false,
-              empty: const _SectionEmpty(
-                key: Key('pending_empty_state'),
-                title: 'Planning to head out?',
-                message: "File a permit request using the '+' button below!",
-              ),
-            ),
-          ],
+          ),
         );
       },
     );

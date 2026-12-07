@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:permission_app/features/presentation/shell/app_bottom_bar.dart';
+import 'package:permission_app/features/presentation/dormer/shell/app_bottom_bar.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
 Finder tab(String name) => find.byKey(Key('tab-$name'));

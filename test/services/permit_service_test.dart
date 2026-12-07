@@ -219,8 +219,8 @@ void main() {
       final data = snapshot.data()!;
 
       expect(data['permit_status'], PermitStatus.denied.value);
-      expect(data['approved_by'], 'admin_1');
-      expect(data['approved_at'], isNotNull);
+      expect(data['approved_by'], isNull);
+      expect(data['approved_at'], isNull);
       expect(data['disapproval_reason'], 'Invalid curfew time.');
     });
   });

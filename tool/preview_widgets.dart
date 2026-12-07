@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/late_filing_dialog.dart';
+import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/confirm_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/detail_row.dart';

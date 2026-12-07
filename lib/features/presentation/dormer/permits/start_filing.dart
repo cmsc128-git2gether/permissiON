@@ -1,8 +1,8 @@
 import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/late_filing_dialog.dart';
-import 'package:permission_app/features/presentation/permits/permit_validators.dart';
+import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_validators.dart';
 import 'package:permission_app/router/app_router.dart';
 
 /// Filing at or after 6:00 PM Manila time is "late filing".
@@ -21,13 +21,25 @@ DateTime Function() filingNow = () => clock.now();
 /// Call this from every "file a permit" button.
 /// Before the cutoff it opens the wizard. After it, the student must give a
 /// reason first, and the reason travels to the wizard as the route's `extra`.
-Future<void> startFiling(BuildContext context) async {
-  String? reason;
+Future<void> startFiling(
+  BuildContext context, {
+  required Future<bool> Function() hasPending,
+}) async {
   if (isFilingClosed(filingNow())) return;
+
+  if (await hasPending()) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('You already have a pending permit.')),
+    );
+    return;
+  }
+  if (!context.mounted) return;
+
+  String? reason;
   if (isAfterFilingCutoff(filingNow())) {
     reason = await showLateFilingDialog(context);
-    if (reason == null) return; // cancelled: the wizard never opens
-    if (!context.mounted) return;
+    if (reason == null || !context.mounted) return; // cancelled
   }
   context.push(AppRoutes.newPermit, extra: reason);
 }

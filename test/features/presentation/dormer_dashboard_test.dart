@@ -3,7 +3,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
 import 'package:permission_app/features/presentation/widgets/permit_card.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
@@ -127,24 +127,6 @@ void main() {
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
     });
 
-    testWidgets('Check in opens the dialog with the check-in code', (t) async {
-      await addPermit(db, 'permit_4829', 'ACTIVE');
-      await pumpDashboard(t, db);
-
-      await t.tap(find.text('Check in'));
-      await t.pumpAndSettle();
-
-      final dialog = find.ancestor(
-        of: find.text('Check-in code'),
-        matching: find.byType(Dialog),
-      );
-      expect(dialog, findsOneWidget);
-
-      expect(
-        find.descendant(of: dialog, matching: find.text('4829')),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('a newly filed permit appears without reloading', (t) async {
       await pumpDashboard(t, db); // starts empty
@@ -180,4 +162,38 @@ void main() {
       expect(find.byKey(const Key('pending_empty_state')), findsOneWidget);
     });
   });
+
+        testWidgets('"I\'m back" opens the check-in code input dialog', (t) async {
+      await addPermit(db, 'a1', 'ACTIVE');
+      await pumpDashboard(t, db);
+
+      await t.tap(find.text("I'm back"));
+      await t.pumpAndSettle();
+
+      final dialog = find.byKey(const Key('checkin_code_dialog'));
+      expect(dialog, findsOneWidget);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.byKey(const Key('checkin_code_input')),
+        ),
+        findsOneWidget,
+      );
+
+      // Submitting fewer than 6 digits shows the validation message.
+      await t.enterText(find.byKey(const Key('checkin_code_input')), '123');
+      await t.tap(find.byKey(const Key('checkin_submit_button')));
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('Enter the 6-digit code from the dorm staff.'),
+        findsOneWidget,
+      );
+
+      // Cancel closes the dialog.
+      await t.tap(find.byKey(const Key('checkin_cancel_button')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('checkin_code_dialog')), findsNothing);
+    });
+
 }

@@ -30,6 +30,10 @@ class PermitService {
   /// Issue #5 will require it after the cutoff and write is_late_filing
   /// and late_filing_reason.
   Future<String> createPermit(PermitModel permit, {String? lateReason}) async {
+    // block user from making a permit if a pending already exists
+    if (await hasPendingPermit(permit.userId)) {
+      throw StateError('You already have a pending permit.');
+    }
     final data = permit.toFirestore()
       ..['permit_status'] = PermitStatus.pending.value
       ..['actual_time_in'] = null
@@ -87,7 +91,11 @@ class PermitService {
 
     final ref = _permits.doc(permitId);
 
-    return _db.runTransaction((transaction) async {
+    final guard = status == PermitStatus.active.value
+      ? _ensureNoOtherActive(permitId)
+      : Future<void>.value(); 
+
+    return guard.then((_) =>_db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
 
       if (!snapshot.exists) {
@@ -97,14 +105,31 @@ class PermitService {
         throw StateError('Only PENDING permits can be reviewed');
       }
 
+      final isApproved = status == PermitStatus.active.value;
+
       transaction.update(ref, {
         'permit_status': status,
-        'approved_by': adminId,
-        'approved_at': FieldValue.serverTimestamp(),
-        'disapproval_reason':
-            status == PermitStatus.denied.value ? disapprovalReason : null,
+        'approved_by': isApproved ? adminId : null,
+        'approved_at': isApproved ? FieldValue.serverTimestamp() : null,
+        'disapproval_reason': isApproved ? null : disapprovalReason,
       });
-    });
+    }));
+  }
+
+  Future<void> _ensureNoOtherActive(String permitId) async {
+    final doc = await _permits.doc(permitId).get();
+    final userId = doc.data()?['user_id'] as String?;
+    if (userId == null) return; // the transaction reports the missing permit
+    final others = await _permits
+        .where('user_id', isEqualTo: userId)
+        .where('permit_status', whereIn: [
+          PermitStatus.active.value,
+          PermitStatus.overdue.value,
+        ])
+        .get();
+    if (others.docs.any((d) => d.id != permitId)) {
+      throw StateError('Student already has an active permit');
+    }
   }
 
   /// Admin manually records the actual return time: ACTIVE -> COMPLETED.
@@ -268,6 +293,17 @@ Future<String> generateCheckinCode(String adminId, String permitId) async {
     });
   });
   return code;
+}
+
+/// Checks if the student already has a pending permit
+
+Future<bool> hasPendingPermit(String userId) async {
+  final snap = await _permits
+      .where('user_id', isEqualTo: userId)
+      .where('permit_status', isEqualTo: PermitStatus.pending.value)
+      .limit(1)
+      .get();
+  return snap.docs.isNotEmpty;
 }
 
 /// Student submits the code; the rules compare it and stamp the time.

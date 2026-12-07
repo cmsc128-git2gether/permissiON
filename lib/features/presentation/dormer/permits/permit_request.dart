@@ -7,12 +7,26 @@ class PermitFiler {
     required this.givenName,
     required this.roomNum,
     required this.floor,
+    this.wing = '',
   });
 
   final String surname;
   final String givenName;
   final String roomNum;
   final int floor;
+  final String wing;
+
+  String get fullName => '$givenName $surname';
+
+  String get wingLabel {
+    final trimmed = wing.trim();
+    if (trimmed.isEmpty) return 'N/A';
+    return trimmed
+        .split('_')
+        .where((w) => w.isNotEmpty)
+        .map((w) => '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+        .join(' ');
+  }
 }
 
 class NewPermitRequest {
@@ -40,8 +54,8 @@ class NewPermitRequest {
   final String contactPerson;
   final String contactNumber;
 
-
-//for weekend permits, the number of nights the student will be away. Returns null if startDate is null.
+  /// For weekend permits, the number of nights the student will be away.
+  /// Returns null if [startDate] is null.
   int? get nights {
     final s = startDate;
     if (s == null) return null;
@@ -50,9 +64,26 @@ class NewPermitRequest {
         .inDays;
   }
 
+  /// Human-readable out-of-dorm duration for Step 3 and the confirmation dialog.
+  String get durationLabel {
+    final n = nights;
+    if (n != null) {
+      return n == 1 ? '1 night' : '$n nights';
+    }
+    return switch (type) {
+      PermitType.late => 'Same evening (until 11:00 PM)',
+      PermitType.overnight => '1 night (overnight)',
+      PermitType.weekend => 'Weekend',
+    };
+  }
+
   /// The real instant, for Firestore (Manila is UTC+8, no daylight saving).
-  DateTime get expectedReturnUtc => DateTime.utc(expectedReturn.year, expectedReturn.month,
-          expectedReturn.day, expectedReturn.hour, expectedReturn.minute)
+  DateTime get expectedReturnUtc => DateTime.utc(
+          expectedReturn.year,
+          expectedReturn.month,
+          expectedReturn.day,
+          expectedReturn.hour,
+          expectedReturn.minute)
       .subtract(const Duration(hours: 8));
 }
 

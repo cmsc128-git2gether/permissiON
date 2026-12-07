@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/shell/app_shell.dart';
-import 'package:permission_app/features/presentation/shell/placeholder_screen.dart';
+import 'package:permission_app/features/presentation/dormer/shell/app_shell.dart';
+import 'package:permission_app/features/presentation/dormer/shell/placeholder_screen.dart';
 
 class AppRoutes {
   static const home = '/home';
@@ -22,13 +22,16 @@ class AppRoutes {
 /// Any builder left null falls back to a placeholder screen.
 List<RouteBase> studentRoutes(
   GlobalKey<NavigatorState> rootKey, {
+  required Future<bool> Function() hasPending,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
+  WidgetBuilder? historyBuilder,
 }) {
   return [
     /// Order must match the order of `BottomTab.values`.
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => AppShell(navigationShell: shell),
+      builder: (context, state, shell) =>
+          AppShell(navigationShell: shell, hasPending: hasPending),
       branches: [
         StatefulShellBranch(routes: [
           GoRoute(
@@ -42,10 +45,12 @@ List<RouteBase> studentRoutes(
         StatefulShellBranch(routes: [
           GoRoute(
             path: AppRoutes.permits,
-            builder: (_, _) => const PlaceholderScreen(
-                key: Key('permits-screen'),
-                title: 'My Permits',
-                showAppBar: true),
+            builder: (context, _) =>
+                historyBuilder?.call(context) ??
+                const PlaceholderScreen(
+                    key: Key('permits-screen'),
+                    title: 'My Permits',
+                    showAppBar: true),
           ),
         ]),
         StatefulShellBranch(routes: [
@@ -83,9 +88,11 @@ List<RouteBase> studentRoutes(
 /// Used by preview_mobile_shell.dart and widget tests.
 /// The real app uses the auth-aware router instead.
 GoRouter createRouter({
+  required Future<bool> Function() hasPending,
   String initialLocation = AppRoutes.home,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
+  WidgetBuilder? historyBuilder,
 }) {
   final rootKey = GlobalKey<NavigatorState>();
 
@@ -94,8 +101,10 @@ GoRouter createRouter({
     initialLocation: initialLocation,
     routes: studentRoutes(
       rootKey,
+      hasPending: hasPending,
       homeBuilder: homeBuilder,
       newPermitBuilder: newPermitBuilder,
+      historyBuilder: historyBuilder,
     ),
   );
 }

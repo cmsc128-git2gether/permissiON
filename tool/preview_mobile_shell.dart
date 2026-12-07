@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
 import 'package:permission_app/router/app_router.dart'; // only app_router, not router itself
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
@@ -10,8 +10,8 @@ import 'package:permission_app/theme/app_theme.dart';
 // Shows the real StudentHomeScreen inside the bottom-tab shell, filled with
 // the same user and permit data that seed_emulator.dart writes to the
 // Firestore emulator (permit IDs are random here).
-import 'package:permission_app/features/presentation/permits/permit_request.dart';
-import 'package:permission_app/features/presentation/permits/permit_wizard_screen.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
 
 
 
@@ -57,43 +57,49 @@ Future<FakeFirebaseFirestore> _seededDb() async {
 
 Future<void> main() async {
   final db = await _seededDb();
-
+  final service = PermitService(firestore: db);
 
   final router = createRouter(
+    hasPending: () => service.hasPendingPermit(_userId),
     homeBuilder: (_) => StudentHomeScreen(
-      service: PermitService(firestore: db),
+      service: service,
       userId: _userId,
       displayName: _displayName,
     ),
     newPermitBuilder: (_) => PermitWizardScreen(
       userId: _userId,
       loadFiler: () async => const PermitFiler(
-        surname: 'Name', givenName: 'Test', roomNum: '131', floor: 1),
-    createPermit: (request, {lateReason}) async {
-      await db.collection('permits').add({
-        'user_id': request.userId,
-        'surname': request.filer.surname,
-        'given_name': request.filer.givenName,
-        'room_num': request.filer.roomNum,
-        'permit_type': request.type.name.toUpperCase(),
-        'destination': request.destination,
-        'purpose': request.purpose,
-        'emergency_contact_person': request.contactPerson,
-        'emergency_contact_num': request.contactNumber,
-        'expected_time_in': Timestamp.fromDate(request.expectedReturnUtc),
-        'permit_status': 'PENDING',
-        'disapproval_reason': null,
-        'actual_time_in': null,
-        'created_at': Timestamp.now(),
-        });
-        },
+        surname: 'Name',
+        givenName: 'Test',
+        roomNum: '131',
+        floor: 1,
       ),
-    );
+      createPermit: (request, {lateReason}) async {
+        await db.collection('permits').add({
+          'user_id': request.userId,
+          'surname': request.filer.surname,
+          'given_name': request.filer.givenName,
+          'room_num': request.filer.roomNum,
+          'permit_type': request.type.name.toUpperCase(),
+          'destination': request.destination,
+          'purpose': request.purpose,
+          'emergency_contact_person': request.contactPerson,
+          'emergency_contact_num': request.contactNumber,
+          'expected_time_in': Timestamp.fromDate(request.expectedReturnUtc),
+          'permit_status': 'PENDING',
+          'disapproval_reason': null,
+          'actual_time_in': null,
+          'created_at': Timestamp.now(),
+        });
+      },
+    ),
+  );
   runApp(MaterialApp.router(
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
     routerConfig: router,
   ));
 }
+
 
 

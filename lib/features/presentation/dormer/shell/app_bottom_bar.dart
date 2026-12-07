@@ -91,19 +91,22 @@ class AppBottomBar extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Semantics(
               button: true,
-              label: 'File new permit',
+              enabled: !isClosed,
+              label: isClosed ? 'Filing closed' : 'File new permit',
               excludeSemantics: true,
               child: Tooltip(
-                message: 'File new permit',
+                message: isClosed ? 'Filing closed' : 'File new permit',
                 child: Material(
                   key: const Key('tab-add'),
-                  color: isClosed ? Colors.grey.shade400 : theme.colorScheme.primary,
+                  color: isClosed
+                      ? Colors.grey.shade400
+                      : theme.colorScheme.primary,
                   shape: CircleBorder(
                     side: isLate && !isClosed
                         ? BorderSide(color: theme.colorScheme.error, width: 3)
                         : BorderSide.none,
                   ),
-                  elevation: 6,
+                  elevation: isClosed ? 0 : 6,
                   shadowColor: Colors.black54,
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -122,14 +125,16 @@ class AppBottomBar extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'File new permit',
+            Text(
+              isClosed ? 'Filing closed' : 'File new permit',
               textAlign: TextAlign.center,
               maxLines: 1,
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: AppColors.ink,
+                color: isClosed
+                    ? AppColors.ink.withValues(alpha: 0.45)
+                    : AppColors.ink,
               ),
             ),
           ]),

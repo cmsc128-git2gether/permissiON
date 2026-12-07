@@ -1,9 +1,9 @@
 import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/permit_request.dart';
-import 'package:permission_app/features/presentation/permits/permit_summary.dart';
-import 'package:permission_app/features/presentation/permits/permit_validators.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_summary.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_validators.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/features/presentation/widgets/range_calendar.dart';
@@ -11,7 +11,7 @@ import 'package:permission_app/features/presentation/widgets/step_indicator.dart
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/theme/app_theme.dart';
-import 'package:permission_app/features/presentation/permits/late_filing_dialog.dart';
+import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
 import 'package:permission_app/services/permit_service.dart';
 
 import 'package:permission_app/utils/format.dart' as utils;
@@ -32,6 +32,8 @@ Future<TimeOfDay?> _systemPickTime(BuildContext c, TimeOfDay initial) =>
     showTimePicker(context: c, initialTime: initial);
 
 const _headingStyle = TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
+const _maxContentWidth = 480.0;
+
 
 class PermitWizardScreen extends StatefulWidget {
   const PermitWizardScreen({
@@ -253,7 +255,7 @@ Future<void> _next() async {
         body: _content(),
       );
 
-  Widget _content() {
+    Widget _content() {
     if (widget.userId == null) {
       return const ErrorState(message: 'You need to be signed in to file a permit.');
     }
@@ -264,24 +266,39 @@ Future<void> _next() async {
         onRetry: _retry,
       );
     }
-    return Column(children: [
-      Expanded(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.md),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            StepIndicator(current: _step, labels: _stepLabels),
-            const SizedBox(height: AppSpacing.lg),
-            switch (_step) {
-              0 => _typeStep(),
-              1 => _detailsStep(),
-              _ => _confirmStep(),
-            },
-          ]),
-        ),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+        child: Column(children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StepIndicator(current: _step, labels: _stepLabels),
+                  const SizedBox(height: AppSpacing.lg),
+                  switch (_step) {
+                    0 => _typeStep(),
+                    1 => _detailsStep(),
+                    _ => _confirmStep(),
+                  },
+                ],
+              ),
+            ),
+          ),
+          _buttons(),
+        ]),
       ),
-      _buttons(),
-    ]);
+    );
   }
+
 
   Widget _heading(Widget title, String subtitle) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

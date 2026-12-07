@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/permit_request.dart'; // PermitType.label
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart'; // PermitType.label
 import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/detail_row.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';

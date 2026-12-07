@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/late_filing_dialog.dart';
+import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
 
 /// Host with one button that runs [onTap], so dialogs have a real context.
 Widget host(Future<void> Function(BuildContext) onTap) => MaterialApp(
