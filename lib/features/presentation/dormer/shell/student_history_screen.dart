@@ -3,7 +3,7 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Project imports
-import 'package:permission_app/features/presentation/permits/permit_validators.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_validators.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/features/presentation/widgets/permit_card.dart';

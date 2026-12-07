@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/permits/start_filing.dart';
-import 'package:permission_app/features/presentation/shell/app_bottom_bar.dart';
+import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
+import 'package:permission_app/features/presentation/dormer/shell/app_bottom_bar.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
 class AppShell extends StatelessWidget {
