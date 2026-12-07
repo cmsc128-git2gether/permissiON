@@ -83,7 +83,9 @@ admin_profiles/{user_id}
 	surname, given_name
 
 end_user_profiles/{user_id}
-	surname, given_name, phone_num, room_num, floor
+	surname, given_name, display_photo, phone_num, room_num
+	floor: INTEGER
+	wing: "LOWER_GIRLS" | "UPPER_GIRLS" | "ANNEX_GIRLS" | "LOWER_BOYS" | "UPPER_BOYS"
 	active_permits, permit_history, delinquency_count (QUERIES ONLY)
 
 permits/{permit_id}
@@ -113,6 +115,11 @@ delinquency_logs/{delinquency_id}
 	violation_description
 	reported_by: admin_id | NULL, created_at: TIMESTAMP | NULL
 ```
+
+- Lower wings and ANNEX_GIRLS use floor 1; upper wings use floor 2. 
+- Legacy profiles without wing remain unassigned until backfilled with verified assignments. 
+- Room check sorts by numeric room, wing, then surname and excludes PENDING, DENIED, and CANCELLED permits.
+
 
 ### Summary of Rules and Flow
 
@@ -151,6 +158,26 @@ __Checkin Codes__
 - Admin: can create if permit is ACTIVE, code_status, checkin_at, and checkin_by are all null, and expires_at must be in the future; can update with cancel only on code_status
 - Owner: can update code_status to DONE, checkin_at, and checkin_by 
 <br>
+
+### Firestore Indexes
+
+The `permits` collection uses the following collection-scoped composite indexes, configured in `firestore.indexes.json`:
+
+| Fields (in index order) | Purpose |
+|---|---|
+| `user_id` ASC, `created_at` DESC | Retrieve a dormer's permit history. |
+| `permit_status` ASC, `created_at` ASC | Retrieve permits by status and filing date. |
+| `permit_type` ASC, `expected_time_in` ASC, `created_at` ASC | Retrieve earlier WEEKEND and OVERNIGHT permits whose expected return extends into the selected room-check day. |
+
+The room-check roster uses two real-time permit queries: one for filings within the selected Manila calendar day and one for earlier multi-day carryovers. Results are merged by permit document ID, then filtered using the existing eligibility logic. This avoids loading unrelated historical permits without changing security rules or permit eligibility.
+
+Deploy the indexes from the project root:
+
+```sh
+firebase deploy --only firestore:indexes
+```
+
+Wait until the new index is enabled in the Firebase Console before using the carryover query against live Firestore. Retain existing indexes used by other queries; do not delete unfamiliar indexes during deployment without confirming they are no longer needed.
 
 ## Project Structure
 
