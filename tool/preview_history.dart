@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Project imports
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';

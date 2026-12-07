@@ -3,7 +3,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
 import 'package:permission_app/features/presentation/widgets/permit_card.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';

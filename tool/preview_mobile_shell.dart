@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
 import 'package:permission_app/router/app_router.dart'; // only app_router, not router itself
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';

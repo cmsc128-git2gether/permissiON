@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_app/features/presentation/dormer_dashboard.dart';
+import 'package:permission_app/features/presentation/dormer/dormer_dashboard.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_wizard_screen.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
