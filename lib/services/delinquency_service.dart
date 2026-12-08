@@ -125,8 +125,6 @@ class DelinquencyService {
       final permit = PermitModel.fromFirestore(snap, null);
       final valid = switch (type) {
         ViolationType.overdue => permit.permitStatus == PermitStatus.overdue,
-        ViolationType.lateReturn =>
-          permit.permitStatus == PermitStatus.completed && permit.isLate,
         ViolationType.lateFiling => permit.isLateFiling,
         _ => throw ArgumentError('${type.value} is not a permit violation'),
      };
@@ -181,7 +179,7 @@ class DelinquencyService {
       final permit = PermitModel.fromFirestore(doc, null);
       final at = permit.actualTimeIn;
       if (permit.isLate && at != null && !at.isBefore(now.subtract(recent)) && !at.isAfter(now)) {
-        await flagPermit(doc.id, ViolationType.lateReturn);
+        await flagLateCheckIn(doc.id);
       }
     }
 

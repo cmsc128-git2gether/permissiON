@@ -62,8 +62,8 @@ void main() {
     await seed('ontime', PermitStatus.completed, past, actual: past);
     await seed('future', PermitStatus.completed, past, actual: now.add(const Duration(hours: 1)));
     expect(await service.sweepOverdue(now), 0);
-    expect((await logs()).keys, unorderedEquals(['recent_lateReturn', 'boundary_lateReturn']));
-    expect((await logs())['recent_lateReturn'], containsPair('violation_type', 'LATE RETURN'));
+    expect((await logs()).keys, unorderedEquals(['recent_late_check_in', 'boundary_late_check_in']));
+    expect((await logs())['recent_late_check_in'], containsPair('violation_type', 'LATE_CHECK_IN'));
     expect(await status('recent'), 'COMPLETED');
   });
   test('late filing is independent and multiple reasons are retained', () async {
@@ -72,7 +72,7 @@ void main() {
     await service.sweepOverdue(now);
     final first = await logs();
     expect(first.keys, unorderedEquals(['both_overdue', 'both_lateFiling', 'pending_lateFiling']));
-    expect(first['both_lateFiling'], containsPair('violation_type', 'LATE FILING'));
+    expect(first['both_lateFiling'], containsPair('violation_type', 'LATE_FILING'));
     expect(await status('pending'), 'PENDING');
     await service.sweepOverdue(now);
     expect(await logs(), first);
@@ -82,13 +82,17 @@ void main() {
     await expectLater(service.flagPermit('missing', ViolationType.overdue), throwsStateError);
     for (final type in [
       ViolationType.overdue,
-      ViolationType.lateReturn,
       ViolationType.lateFiling,
     ]) { 
       await expectLater(service.flagPermit('pending', type), throwsStateError);
     }
     expect(await logs(), isEmpty);
   });
+  test('flagPermit rejects non-permit violation types', () async {
+    await seed('over', PermitStatus.overdue, past);
+    await expectLater(
+      service.flagPermit('over', ViolationType.lateCheckIn), throwsArgumentError);
+    });
   test('flagOverdue is idempotent for an already overdue permit', () async {
     await seed('over', PermitStatus.overdue, past);
     await service.flagOverdue('over');
