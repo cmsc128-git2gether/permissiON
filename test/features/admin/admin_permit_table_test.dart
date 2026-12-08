@@ -61,7 +61,7 @@ void main() {
     expect(find.text('Carreon, Angel Mae'), findsOneWidget);
   });
 
-  testWidgets('pending gets a filled Review button, others get View', (
+  testWidgets('pending gets Review, active gets Check in, others get View', (
     tester,
   ) async {
     await pumpTable(tester, [
@@ -70,23 +70,29 @@ void main() {
       permit(id: '3', status: PermitStatus.active),
     ]);
     expect(find.widgetWithText(FilledButton, 'Review'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'View'), findsNWidgets(2));
+    expect(find.widgetWithText(FilledButton, 'Check in'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'View'), findsOneWidget);
   });
 
-  testWidgets('late filing shows chip and reason, default if blank', (
+  testWidgets('late filing shows a ! icon with the filing time tooltip', (
     tester,
   ) async {
     await pumpTable(tester, [
       permit(id: '1', late: true, lateReason: 'Class ran long'),
       permit(id: '2', late: true),
     ]);
-    expect(find.text('Late filing'), findsNWidgets(2));
-    expect(find.text('Class ran long'), findsOneWidget);
-    expect(find.text('No reason given'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsNWidgets(2));
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Tooltip && (w.message ?? '').startsWith('Filed at'),
+      ),
+      findsNWidgets(2),
+    );
+    expect(find.text('Late filing'), findsNothing);
   });
 
-  testWidgets('no late filing chip on normal permits', (tester) async {
+  testWidgets('no late filing icon on normal permits', (tester) async {
     await pumpTable(tester, [permit()]);
-    expect(find.text('Late filing'), findsNothing);
+    expect(find.byIcon(Icons.error_outline), findsNothing);
   });
 }
