@@ -1,0 +1,172 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:permission_app/models/checkin_code.dart';
+import 'package:permission_app/models/permit_model.dart';
+import 'package:permission_app/services/permit_service.dart';
+import 'package:permission_app/features/presentation/widgets/countdown.dart';
+import 'package:permission_app/features/presentation/widgets/info_icon.dart';
+
+  class CheckInDialog extends StatelessWidget {
+    const CheckInDialog({super.key, required this.permit, required this.service});
+    final PermitModel permit;
+    final PermitService service;
+
+    String get _adminId => FirebaseAuth.instance.currentUser!.uid;
+
+    Future<void> _run(
+      BuildContext context,
+      Future<void> Function() action,
+    ) async {
+      try {
+        await action();
+      } on StateError catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(e.message)));
+        }
+      }
+    }
+
+    @override
+    Widget build(BuildContext context) {
+      final red = Theme.of(context).colorScheme.error;
+      return StreamBuilder<CheckinCode?>(
+        stream: service.listenToCheckinCode(permit.id),
+        builder: (context, snap) {
+          final c = snap.data;
+          return Countdown(
+            until: c?.expiresAt ?? DateTime.now(),
+            builder: (context, left) {
+              final hasCode = c != null;
+              final expired = hasCode && left == Duration.zero;
+              final urgent = hasCode && !expired && left.inSeconds <= 30;
+              final code = c?.code ?? '';
+              final shown = (!hasCode || expired || code.length != 6)
+                  ? '- - -   - - -'
+                  : '${code.substring(0, 3)} ${code.substring(3)}';
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      border: Border.all(),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text('Check-in code'),
+                        Text(
+                          shown,
+                          style: const TextStyle(
+                            fontSize: 36,
+                            letterSpacing: 6,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                        if (!hasCode)
+                          const Text('Generating code...')
+                        else if (expired)
+                          Text(
+                            'Code expired',
+                            style: TextStyle(
+                              color: red,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        else
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (urgent)
+                                Icon(Icons.timer_outlined, size: 16, color: red),
+                              Text(
+                                'Expires in ${mmss(left)}',
+                                style: TextStyle(
+                                  color: urgent ? red : null,
+                                  fontSize: urgent ? 18 : 14,
+                                  fontWeight: urgent ? FontWeight.bold : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: (!hasCode || expired)
+                              ? 0
+                              : left.inMilliseconds / 300000,
+                          color: urgent ? red : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (expired)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => _run(
+                              context,
+                              () => service.generateCheckinCode(
+                                _adminId,
+                                permit.id,
+                              ),
+                            ),
+                            child: const Text('Generate new code'),
+                          ),
+                        ),
+                        const InfoIcon(
+                          'Makes a new 6-digit code valid for 5 minutes. The old code stops working.',
+                        ),
+                      ],
+                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _confirmRecord(context),
+                          child: const Text('Record without code'),
+                        ),
+                      ),
+                      const InfoIcon(
+                        'Checks the student in without the code. Use only if they cannot enter it.',
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    }
+
+    Future<void> _confirmRecord(BuildContext context) async {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Record time in without a code?'),
+          content: const Text(
+            'This checks the student in without them entering the code. Use it only if the student cannot enter it.',
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Record time in'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true && context.mounted) {
+        await _run(context, () => service.recordTimeIn(permit.id, _adminId));
+      }
+    }
+  }

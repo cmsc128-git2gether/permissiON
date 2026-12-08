@@ -36,7 +36,7 @@ Future<void> pumpDialog(
   PermitModel permit, {
   Future<void> Function()? onApprove,
   Future<void> Function()? onDeny,
-  VoidCallback? onSendCode,
+  VoidCallback? onCheckIn,
 }) async {
   await t.pumpWidget(
     MaterialApp(
@@ -55,7 +55,7 @@ Future<void> pumpDialog(
                 permit: permit,
                 onApprove: onApprove,
                 onDeny: onDeny,
-                onSendCode: onSendCode,
+                onCheckIn: onCheckIn,
               ),
             ),
             child: const Text('open'),
@@ -167,7 +167,7 @@ void main() {
       await pumpDialog(
         t,
         fakePermit(status: PermitStatus.active),
-        onSendCode: () => sent++,
+        onCheckIn: () => sent++,
       );
       expect(find.text('Deny'), findsNothing);
       await t.tap(find.text('Send Check-in Code'));
