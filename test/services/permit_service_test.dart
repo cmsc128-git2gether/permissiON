@@ -250,23 +250,52 @@ void main() {
       expect((await load('p1'))['permit_status'], 'CANCELLED');
     });
 
-    test('owner cancels an ACTIVE permit', () async {
-      await seedPermit('p1', status: PermitStatus.active);
 
-      await permitService.cancelPermit(ownerId, 'p1');
-
-      expect((await load('p1'))['permit_status'], 'CANCELLED');
-    });
-
-    test('cancelling changes only the status field', () async {
-      await seedPermit('p1', status: PermitStatus.pending);
+    test('cancelling changes only permit_status and cancelled_by', () async {
+      await seedPermit('p1');
       final before = await load('p1');
 
       await permitService.cancelPermit(ownerId, 'p1');
 
       final after = await load('p1');
-      expect(after['user_id'], before['user_id']);
-      expect(after['type'], before['type']);
+      final changed = after.keys.where((k) => before[k] != after[k]).toSet();
+      expect(changed, {'permit_status', 'cancelled_by'});
+      expect(after['cancelled_by'], ownerId);
+    });
+
+        test('admin cancels a PENDING permit', () async {
+      await seedPermit('p1');
+
+      await permitService.cancelPermit('admin_1', 'p1', isAdmin: true);
+
+      final data = await load('p1');
+      expect(data['permit_status'], 'CANCELLED');
+      expect(data['cancelled_by'], 'admin_1');
+    });
+
+    test('admin cannot cancel an ACTIVE permit', () async {
+      await seedPermit('p1', status: PermitStatus.active);
+
+      await expectLater(
+        permitService.cancelPermit('admin_1', 'p1', isAdmin: true),
+        throwsStateError,
+      );
+
+      expect((await load('p1'))['permit_status'], 'ACTIVE');
+    });
+
+    test('throws StateError for a checked-in ACTIVE permit', () async {
+      await seedPermit('p1', status: PermitStatus.active);
+      await db.collection('permits').doc('p1').update({
+        'actual_time_in': Timestamp.now(),
+      });
+
+      await expectLater(
+        permitService.cancelPermit(ownerId, 'p1'),
+        throwsStateError,
+      );
+
+      expect((await load('p1'))['permit_status'], 'ACTIVE');
     });
 
     //=== StateError cases ===

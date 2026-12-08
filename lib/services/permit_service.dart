@@ -209,14 +209,10 @@ class PermitService {
         snap.docs.map((d) => PermitModel.fromFirestore(d, null)).toList());
   }
 
-  /// Owner or admin cancels a PENDING permit, or an ACTIVE one with no
-  /// check-in: -> CANCELLED, in a transaction. Writes cancelled_by.
+  /// Owner or admin cancels a PENDING permit -> CANCELLED, in a transaction.
+  ///  Writes cancelled_by.
   /// Throws StateError if missing, [actorId] is neither owner nor admin,
   /// or the status does not allow it. Issue #43.
-  ///
-  /// Gap: a student can cancel while ACTIVE, even after leaving the
-  /// dorm, because departure is not recorded. The permit is then no longer
-  /// ACTIVE as it becomes CANCELLED, so it cannot be treated as overdue.
   Future<void> cancelPermit(
     String actorId,
     String permitId, {
@@ -232,19 +228,12 @@ class PermitService {
       }
 
       final data = snapshot.data()!;
-
       if (!isAdmin && data['user_id'] != actorId) {
         throw StateError('Permit $permitId does not belong to user $actorId');
       }
 
-      final status = data['permit_status'];
-      final isPending = status == PermitStatus.pending.value;
-      final isActiveNotCheckedIn = status == PermitStatus.active.value &&
-          data['actual_time_in'] == null;
-
-      if (!isPending && !isActiveNotCheckedIn) {
-        throw StateError(
-            'Only PENDING or not-yet-checked-in ACTIVE permits can be cancelled.');
+      if (data['permit_status'] != PermitStatus.pending.value) {
+        throw StateError('Only PENDING permits can be cancelled.');
       }
 
       transaction.update(ref, {

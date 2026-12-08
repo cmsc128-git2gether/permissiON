@@ -23,6 +23,7 @@ PermitModel buildPermit({
   DateTime? expectedTimeIn,
   PermitStatus status = PermitStatus.pending,
   String? disapprovalReason,
+  String? cancelledBy,
 }) {
   return PermitModel(
     id: 'p1',
@@ -43,6 +44,7 @@ PermitModel buildPermit({
     createdAt: DateTime.utc(2026, 10, 30, 12),
     permitStatus: status,
     disapprovalReason: disapprovalReason,
+    cancelledBy: cancelledBy,
   );
 }
 
@@ -55,7 +57,18 @@ void main() {
     test('defaults to PENDING', () {
       expect(buildPermit().permitStatus, PermitStatus.pending);
     });
+    test('cancelled_by defaults to null and survives a round trip', () async {
+      expect(buildPermit().toFirestore()['cancelled_by'], isNull);
 
+      final col = PermitModel.collectionOf(db);
+      await col.doc('p1').set(buildPermit(
+            status: PermitStatus.cancelled,
+            cancelledBy: 'u1',
+          ));
+
+      final loaded = (await col.doc('p1').get()).data()!;
+      expect(loaded.cancelledBy, 'u1');
+    });
     test('toFirestore uses the schema keys and omits the doc id', () {
       final map = buildPermit().toFirestore();
       expect(map.containsKey('id'), isFalse);
