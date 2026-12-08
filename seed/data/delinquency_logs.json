@@ -7,7 +7,7 @@
       "violation_type": "LATE_CHECK_IN",
       "violation_description": "Not returned by expected date/time of return",
       "created_at": { "$serverTimestamp": true },
-      "reported_by": "Admin Balay Gumamela"
+      "reported_by": "$uid:admin.demo@example.com"
     }
   },
   {
@@ -18,7 +18,7 @@
       "violation_type": "LATE_CHECK_IN",
       "violation_description": "Late Return",
       "created_at": { "$serverTimestamp": true },
-      "reported_by": "Admin Balay Gumamela"
+      "reported_by": "$uid:admin.demo@example.com"
     }
   }
 ]
