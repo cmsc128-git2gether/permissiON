@@ -24,7 +24,11 @@ Map<String, dynamic> permitDoc({
   'created_at': Timestamp.now(),
 };
 
-PermitModel permitModel(PermitStatus s, {DateTime? timeIn}) => PermitModel(
+PermitModel permitModel(
+  PermitStatus s, {
+  DateTime? timeIn,
+  bool late = false,
+}) => PermitModel(
   id: 'p-${s.name}',
   userId: 'u1',
   surname: 'Santos',
@@ -39,11 +43,14 @@ PermitModel permitModel(PermitStatus s, {DateTime? timeIn}) => PermitModel(
   actualTimeIn: timeIn,
   permitStatus: s,
   createdAt: DateTime.now(),
+  isLateFiling: late,
 );
 
 /// Not pumpAndSettle: the 1s Countdown timer keeps scheduling frames.
+/// runAsync lets the fake Firestore stream emit between pumps.
 Future<void> settle(WidgetTester t) async {
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < 8; i++) {
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
     await t.pump(const Duration(milliseconds: 100));
   }
 }
