@@ -10,7 +10,7 @@ import 'package:permission_app/models/end_user_profile_model.dart';
 import 'package:permission_app/theme/app_theme.dart';
 
 const _maxContentWidth = 480.0;
-const _cardSurface = Color(0xFFF6F1F3);
+const _cardSurface = Color.fromARGB(255, 255, 255, 255);
 const _avatarBg = Color(0xFFF3CED8);
 
 class StudentProfileScreen extends StatelessWidget {

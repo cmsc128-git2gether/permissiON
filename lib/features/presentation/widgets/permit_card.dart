@@ -37,8 +37,8 @@ class _PermitCardState extends State<PermitCard> {
     final reason = p.lateFilingReason?.trim();
     final theme = Theme.of(context);
 
-    // Aligns detail labels directly under the first letter of "WEEKEND PERMIT"
-    const double contentIndent = 32.0;
+    // Reduced indent so permit details have more horizontal room
+    const double contentIndent = 8.0;
 
     return Card(
       elevation: 2,
@@ -48,7 +48,10 @@ class _PermitCardState extends State<PermitCard> {
             ? () => setState(() => _open = !_open)
             : null,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,17 +68,24 @@ class _PermitCardState extends State<PermitCard> {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  Text(
-                    '${p.permitType.value} PERMIT',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    '#${p.displayNumber}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${p.permitType.value} PERMIT  ',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          TextSpan(
+                            text: '#${p.displayNumber}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -86,8 +96,7 @@ class _PermitCardState extends State<PermitCard> {
                   padding: EdgeInsets.only(
                     top: AppSpacing.sm,
                     bottom: AppSpacing.xs,
-                    left: widget.collapsible ? contentIndent : AppSpacing.xs,
-                    right: AppSpacing.xs,
+                    left: widget.collapsible ? contentIndent : 0,
                   ),
                   child: DetailRow(
                     'Expected Return',
@@ -99,8 +108,7 @@ class _PermitCardState extends State<PermitCard> {
                 Padding(
                   padding: EdgeInsets.only(
                     top: AppSpacing.md,
-                    left: widget.collapsible ? contentIndent : AppSpacing.xs,
-                    right: AppSpacing.xs,
+                    left: widget.collapsible ? contentIndent : 0,
                   ),
                   // Show the details of the permit in a column of DetailRow widgets
                   child: Column(
