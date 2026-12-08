@@ -1,24 +1,24 @@
 [
   {
-    "id": "pOverdue_LATE",
+    "id": "pOverdue_late_check_in",
     "data": {
       "user_id": "$uid:hellodormer@example.com",
       "permit_id": "pOverdue",
-      "violation_type": "LATE CHECK IN",
-      "violation_description": "Has not checked in 8 hours past the permit's expected time-in",
+      "violation_type": "LATE_CHECK_IN",
+      "violation_description": "Not returned by expected date/time of return",
       "created_at": { "$serverTimestamp": true },
-      "reported_by": "Admin Balay Gumamela"
+      "reported_by": "$uid:admin.demo@example.com"
     }
   },
   {
-    "id": "pCompletedLateCheckin_LATE",
+    "id": "pCompletedLateCheckin_late_check_in",
     "data": {
       "user_id": "$uid:mariemariemarietonipi@example.com",
       "permit_id": "pCompletedLateCheckin",
-      "violation_type": "LATE CHECK IN",
-      "violation_description": "Only entered the dorm premises beyond permit duration",
+      "violation_type": "LATE_CHECK_IN",
+      "violation_description": "Late Return",
       "created_at": { "$serverTimestamp": true },
-      "reported_by": "Admin Balay Gumamela"
+      "reported_by": "$uid:admin.demo@example.com"
     }
   }
 ]
