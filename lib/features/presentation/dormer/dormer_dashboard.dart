@@ -21,8 +21,8 @@ const _maxPending = 1;
 /// Max width to keep the dashboard feeling like a phone layout on wider screens.
 const _maxContentWidth = 480.0;
 
-/// Shared card background matching StudentProfileScreen.
-const _cardSurface = Color(0xFFF6F1F3);
+/// Shared container background matching StudentProfileScreen.
+const _cardSurface = Color(0xFFFFFFFF);
 
 /// Homepage for end_user (dormer) accounts.
 class StudentHomeScreen extends StatefulWidget {
