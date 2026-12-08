@@ -97,7 +97,7 @@ permits/{permit_id}
 	actual_time_in: TIMESTAMP | NULL (set by admin recordTimeIn or by the student's submitCheckinCode)
 	time_in_recorded_by: admin_id (only when an admin records the time-in)
 	checkin_code_submitted: code the student submitted (only set on check-in)
-	permit_status: "PENDING" | "ACTIVE" | "CANCELLED" | "COMPLETED" | "OVERDUE" | "DENIED"
+	permit_status: "PENDING" | "ACTIVE" | "COMPLETED" | "OVERDUE" | "DENIED"
 	approved_by: admin_id, approved_at: TIMESTAMP | NULL
 	disapproval_reason: STRING | NULL
 	cancelled_by: user_id | admin_id | NULL (who cancelled the permit)

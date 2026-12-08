@@ -103,7 +103,7 @@ service cloud.firestore {
       && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['actual_time_in', 'time_in_recorded_by', 'permit_status', 'approved_by', 'approved_at', 'disapproval_reason'])
       && request.resource.data.permit_status in
-         ['PENDING', 'ACTIVE', 'CANCELLED', 'DENIED', 'COMPLETED', 'OVERDUE']
+         ['PENDING', 'ACTIVE', 'DENIED', 'COMPLETED', 'OVERDUE']
       // recorded admin for approval and time in record should match admin_id of the logged in user
       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['approved_by'])
           || request.resource.data.approved_by == request.auth.uid || request.resource.data.approved_by == null)
