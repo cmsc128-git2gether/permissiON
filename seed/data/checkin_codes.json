@@ -4,7 +4,10 @@
     "data": {
       "code": "123456",
       "generated_by": "$uid:admin.demo@example.com",
-      "expires_at": { "$minsFromNow": 5 }
+      "expires_at": { "$minsFromNow": 120 },
+      "code_status": null,
+      "checkin_at": null,
+      "checkin_by": null
     }
   },
   {
@@ -12,7 +15,10 @@
     "data": {
       "code": "048213",
       "generated_by": "$uid:admin.demo@example.com",
-      "expires_at": { "$minsFromNow": 5 }
+      "expires_at": { "$minsFromNow": 120 },
+      "code_status": null,
+      "checkin_at": null,
+      "checkin_by": null
     }
   }
 ]
