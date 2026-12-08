@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/widgets/status_chip.dart';
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
+import 'package:intl/intl.dart';
+import 'package:permission_app/features/presentation/widgets/info_icon.dart';
 
 const _rose = Color(0xFFA8486A);
 const _actionSize = Size(72, 28);
@@ -37,8 +39,24 @@ class PermitTable extends StatelessWidget {
                 DataColumn(label: Text('TYPE')),
                 DataColumn(label: Text('DESTINATION')),
                 DataColumn(label: Text('PURPOSE')),
-                DataColumn(label: Text('STATUS')),
-                DataColumn(label: Text('ACTION')),
+                DataColumn(
+                  label: Row(
+                    children: [
+                      Text('STATUS'),
+                      InfoIcon('Pending, Active, Completed or Denied'),
+                    ],
+                  ),
+                ),
+                DataColumn(
+                  label: Row(
+                    children: [
+                      Text('ACTION'),
+                      InfoIcon(
+                        'Review pending permits, check in active ones, or view the rest',
+                      ),
+                    ],
+                  ),
+                ),
               ],
               rows: rows
                   .map((p) => _permitRow(p, onOpen: () => onOpen?.call(p)))
