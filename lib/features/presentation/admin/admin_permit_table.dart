@@ -69,33 +69,36 @@ class PermitTable extends StatelessWidget {
   }
 }
 
-DataRow _permitRow(
-  PermitModel item, {
-  required VoidCallback onOpen,
-}) {
+DataRow _permitRow(PermitModel item, {required VoidCallback onOpen}) {
+  final isReview = item.permitStatus == PermitStatus.pending;
+  final isCheckIn = item.needsCheckIn;
+  final label = isReview ? 'Review' : (isCheckIn ? 'Check in' : 'View');
+
   return DataRow(
     color: item.isLateFiling
         ? WidgetStatePropertyAll(Colors.amber.withValues(alpha: 0.12))
         : null,
     cells: [
       DataCell(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.fullName),
-              if (item.isLateFiling) ...[
-                Chip(
-                  label: const Text('Late filing'),
-                  backgroundColor: Colors.amber.shade200,
-                  visualDensity: VisualDensity.compact,
+        Row(
+          children: [
+            Text(item.fullName),
+            if (item.isLateFiling)
+              Tooltip(
+                message:
+                    'Filed at ${DateFormat('h:mm a').format(item.createdAt)}',
+                triggerMode: TooltipTriggerMode.tap,
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.error_outline,
+                    size: 20,
+                    color: Colors.amber,
+                  ),
                 ),
-                Text(item.lateFilingReasonOrDefault),
-              ],
-            ],
-          ),
+              ),
+          ],
         ),
       ),
       DataCell(Text(item.roomNum)),
@@ -104,7 +107,7 @@ DataRow _permitRow(
       DataCell(Text(item.purpose)),
       DataCell(StatusChip(item.permitStatus)),
       DataCell(
-        item.permitStatus == PermitStatus.pending
+        (isReview || isCheckIn)
             ? FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: _rose,
@@ -113,7 +116,7 @@ DataRow _permitRow(
                   textStyle: const TextStyle(fontSize: 12),
                 ),
                 onPressed: onOpen,
-                child: const Text('Review'),
+                child: Text(label),
               )
             : OutlinedButton(
                 style: OutlinedButton.styleFrom(
