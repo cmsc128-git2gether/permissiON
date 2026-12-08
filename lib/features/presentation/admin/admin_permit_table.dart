@@ -127,9 +127,7 @@ DataRow _permitRow(PermitModel item, {required VoidCallback onOpen}) {
                   textStyle: const TextStyle(fontSize: 12),
                 ),
                 onPressed: onOpen,
-                child: const Text(
-                  'View',
-                ), // mockup says View; issue says Details
+                child: Text(label),
               ),
       ),
     ],
