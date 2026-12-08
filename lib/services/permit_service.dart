@@ -81,16 +81,6 @@ class PermitService {
         'disapprovalReason should only be provided when denying a permit',
       );
     }
-    if (status == PermitStatus.denied.value && disapprovalReason == null) {
-      throw ArgumentError(
-        'disapprovalReason must be provided when denying a permit',
-      );
-    }
-    if (status == PermitStatus.denied.value && disapprovalReason!.isEmpty) {
-      throw ArgumentError(
-        'disapprovalReason cannot be empty when denying a permit',
-      );
-    }
     if (status != PermitStatus.active.value &&
         status != PermitStatus.denied.value) {
       throw ArgumentError(
