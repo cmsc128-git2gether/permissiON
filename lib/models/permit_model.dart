@@ -89,6 +89,12 @@ class PermitModel {
       permitStatus == PermitStatus.pending &&
       createdAt.isBefore(DateTime(now.year, now.month, now.day));
 
+  /// ACTIVE or OVERDUE, and not yet timed in.
+  bool get needsCheckIn => 
+      (permitStatus == PermitStatus.active ||
+      permitStatus == PermitStatus.overdue) 
+      && actualTimeIn == null;
+
   // Builds a PermitModel from the Firestore doc at permits/{id}
   factory PermitModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
