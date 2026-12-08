@@ -6,6 +6,7 @@ import 'package:permission_app/features/presentation/widgets/admin_permit_detail
 import 'package:permission_app/features/presentation/widgets/status_chip.dart';
 import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/late_filing_indicator.dart';
+import 'package:permission_app/features/presentation/widgets/info_icon.dart';
 
 class PermitDetailsDialog extends StatelessWidget {
   const PermitDetailsDialog({
@@ -13,13 +14,13 @@ class PermitDetailsDialog extends StatelessWidget {
     required this.permit,
     this.onApprove,
     this.onDeny,
-    this.onSendQr,
+    this.onCheckIn,
   });
 
   final PermitModel permit;
   final Future<void> Function()? onApprove;
   final Future<void> Function()? onDeny;
-  final VoidCallback? onSendQr;
+  final VoidCallback? onCheckIn;
 
   static final _date = DateFormat('MMM d, y');
   static final _time = DateFormat('h:mm a');
@@ -78,25 +79,31 @@ class PermitDetailsDialog extends StatelessWidget {
               onApprove != null &&
               onDeny != null)
             PermitActionButtons(onApprove: onApprove!, onDeny: onDeny!)
-          else if (permit.permitStatus == PermitStatus.active &&
-              onSendQr != null)
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton(
-                onPressed: onSendQr,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFA8486A),
-                  side: const BorderSide(color: Color(0xFFA8486A)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+          else if (permit.needsCheckIn && onCheckIn != null)
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: onCheckIn,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFA8486A),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Check in student',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
                   ),
                 ),
-                child: const Text(
-                  'Send QR Code',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                const InfoIcon(
+                  'Opens a 6-digit code for the student to enter.',
                 ),
-              ),
+              ],
             ),
         ],
       ),
