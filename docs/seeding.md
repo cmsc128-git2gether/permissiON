@@ -18,7 +18,7 @@ __Files__ <br>
 __Running the seeder emulator__
 1. `firebase.json` should include the hosts and ports for emulators.
 2. Run `flutter pub get`.
-3. Run `firebase emulators:start --only auth,firestore --project demo-permission` on root folder.
+3. Run `firebase emulators:start --project permission-689bf` on root folder.
 4. On another bash terminal, run 
 ```
 export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
@@ -28,7 +28,11 @@ node seed/seeder.mjs
 ```
 5. Ctrl + click the emulator suite UI `http://127.0.0.1:4000/` to check the information if correct. 
 6. Run `node seed/verify.mjs` to verify before the actual seeding.
-7. Unset it after use: `unset FIRESTORE_EMULATOR_HOST FIREBASE_AUTH_EMULATOR_HOST`.
+7. When previewing using seeds, use
+ ```
+flutter run -d chrome --dart-define=USE_EMULATOR=true
+```
+8. Unset it after use: `unset FIRESTORE_EMULATOR_HOST FIREBASE_AUTH_EMULATOR_HOST`.
 <br>
 
 __Actual seeding after verification__
@@ -48,6 +52,7 @@ export CONFIRM_REAL=yes
 export SEED_PASSWORD="demoPass4All@GD!"
 node seed/seeder.mjs
 ```
+
 
 _Note: previously existing accounts who already set their passwords are not replaced by the demo password this seeder have. ENV handles the passwords for firebase. Password remains the same for them._
 <br>

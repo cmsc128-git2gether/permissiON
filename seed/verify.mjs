@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
-initializeApp({ projectId: 'demo-permission' });
+initializeApp({ projectId: 'permission-689bf' });
 const db = getFirestore();
 
 const STATUSES = ['PENDING','ACTIVE','CANCELLED','DENIED','COMPLETED','OVERDUE'];

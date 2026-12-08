@@ -14,7 +14,8 @@ if (useEmulator && !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
 if (useEmulator) {
-  initializeApp({ projectId: 'demo-permission' });   // "demo-" prefix: can never hit a real project
+  initializeApp({ projectId: 'permission-689bf' });   // "demo-" prefix: can never hit a real project
+                                                        // "--dart-define=USE_EMULATOR=true" ensures it only goes to localhost
 } else {
   if (process.env.CONFIRM_REAL !== 'yes') {
     throw new Error('Refusing to seed the real project. Set CONFIRM_REAL=yes to proceed.');
