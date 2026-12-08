@@ -100,6 +100,7 @@ permits/{permit_id}
 	permit_status: "PENDING" | "ACTIVE" | "CANCELLED" | "COMPLETED" | "OVERDUE" | "DENIED"
 	approved_by: admin_id, approved_at: TIMESTAMP | NULL
 	disapproval_reason: STRING | NULL
+	cancelled_by: user_id | admin_id | NULL (who cancelled the permit)
 	qr_id: qr_id | NULL (NULL on creation)
 	created_at: TIMESTAMP
 
