@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
 import 'package:permission_app/models/checkin_code.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/services/permit_service.dart';
@@ -10,6 +11,16 @@ class CheckInDialog extends StatelessWidget {
   const CheckInDialog({super.key, required this.permit, required this.service});
   final PermitModel permit;
   final PermitService service;
+
+  String _overdueText(Duration late) {
+    final h = late.inHours;
+    final m = late.inMinutes % 60;
+    return h > 0
+        ? 'Overdue by ${h}h ${m}m'
+        : 'Overdue by ${late.inMinutes} min';
+  }
+
+  static final _expectedFmt = DateFormat('MMM d, h:mm a');
 
   String get _adminId => FirebaseAuth.instance.currentUser!.uid;
 
@@ -61,6 +72,8 @@ class CheckInDialog extends StatelessWidget {
             final expired = hasCode && left == Duration.zero;
             final urgent = hasCode && !expired && left.inSeconds <= 30;
             final code = c?.code ?? '';
+            final lateBy = DateTime.now().difference(permit.expectedTimeIn);
+            final isLate = lateBy.inMinutes >= 1;
             final shown = (!hasCode || expired || code.length != 6)
                 ? '- - -   - - -'
                 : '${code.substring(0, 3)} ${code.substring(3)}';
@@ -68,6 +81,29 @@ class CheckInDialog extends StatelessWidget {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                _Row(
+                  'Expected time in',
+                  _expectedFmt.format(permit.expectedTimeIn),
+                ),
+                if (isLate)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.schedule, size: 16, color: red),
+                        const SizedBox(width: 4),
+                        Text(
+                          _overdueText(lateBy),
+                          style: TextStyle(
+                            color: red,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
@@ -194,4 +230,51 @@ class CheckInDialog extends StatelessWidget {
       await _run(context, () => service.recordTimeIn(permit.id, _adminId));
     }
   }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value);
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(label),
+        const SizedBox(width: 6),
+        const Expanded(child: _DottedLine()),
+        const SizedBox(width: 6),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+      ],
+    ),
+  );
+}
+
+class _DottedLine extends StatelessWidget {
+  const _DottedLine();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(bottom: 4),
+    child: CustomPaint(size: Size(double.infinity, 1), painter: _DashPainter()),
+  );
+}
+
+class _DashPainter extends CustomPainter {
+  const _DashPainter();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = Colors.black54
+      ..strokeWidth = 1;
+    for (double x = 0; x < s.width; x += 5) {
+      c.drawLine(Offset(x, 0), Offset(x + 2.5, 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
 }
