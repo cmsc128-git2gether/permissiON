@@ -109,14 +109,18 @@ service cloud.firestore {
           || request.resource.data.approved_by == request.auth.uid || request.resource.data.approved_by == null)
       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['time_in_recorded_by'])
           || request.resource.data.time_in_recorded_by == request.auth.uid || request.resource.data.time_in_recorded_by == null))
-
-        // allows permit owner to cancel a pending or an active permit
-        || (isEndUser()
-        && resource.data.user_id == request.auth.uid
-        && isPermitOwner(permitId)
-        && resource.data.permit_status in ['PENDING', 'ACTIVE']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['permit_status'])
-        && request.resource.data.permit_status == 'CANCELLED')
+          // owner or admin cancels a PENDING permit, or an ACTIVE one with no check-in
+        || ((isAdmin()
+            || (isEndUser()
+            && resource.data.user_id == request.auth.uid
+            && isPermitOwner(permitId)))
+        && (resource.data.permit_status == 'PENDING'
+            || (resource.data.permit_status == 'ACTIVE' 
+            && resource.data.get('actual_time_in', null) == null))
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['permit_status', 'cancelled_by'])
+        && request.resource.data.permit_status == 'CANCELLED'
+        && request.resource.data.cancelled_by == request.auth.uid)
 
         // owner completes their own ACTIVE or OVERDUE permit by submitting the
         // check-in code (submitCheckinCode): one update, checked against checkin_codes
