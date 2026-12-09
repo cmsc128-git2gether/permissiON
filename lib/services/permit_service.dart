@@ -284,6 +284,7 @@ Future<String> generateCheckinCode(String adminId, String permitId) async {
       throw StateError('Permit is not eligible for check-in');
     }
     tx.set(_db.collection('checkin_codes').doc(permitId), {
+      'permit_id': permitId,
       'code': code,
       'generated_by': adminId,
       'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
