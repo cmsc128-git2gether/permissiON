@@ -97,10 +97,10 @@ permits/{permit_id}
 	actual_time_in: TIMESTAMP | NULL (set by admin recordTimeIn or by the student's submitCheckinCode)
 	time_in_recorded_by: admin_id (only when an admin records the time-in)
 	checkin_code_submitted: code the student submitted (only set on check-in)
-	permit_status: "PENDING" | "ACTIVE" | "CANCELLED" | "COMPLETED" | "OVERDUE" | "DENIED"
-	approved_by: admin_id | "system" (set to "system" when a PENDING permit is auto-denied)
-	approved_at: TIMESTAMP | NULL (stays NULL on auto-deny)
-	disapproval_reason: STRING | NULL ("Not reviewed before 12:00 AM" on auto-deny)
+	permit_status: "PENDING" | "ACTIVE" | "COMPLETED" | "OVERDUE" | "DENIED"
+	approved_by: admin_id, approved_at: TIMESTAMP | NULL
+	disapproval_reason: STRING | NULL
+	cancelled_by: user_id | admin_id | NULL (who cancelled the permit)
 	qr_id: qr_id | NULL (NULL on creation)
 	created_at: TIMESTAMP
 

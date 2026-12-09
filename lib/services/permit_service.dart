@@ -210,33 +210,36 @@ class PermitService {
         snap.docs.map((d) => PermitModel.fromFirestore(d, null)).toList());
   }
 
-  /// Owner withdraws a PENDING permit: PENDING -> CANCELLED, in a transaction.
-  /// Throws StateError if missing, not owned by [userId], or not PENDING. Issue #43.
-  //user cancels a pending permit to be implemented in issue #43
-  Future<void> cancelPermit(String userId, String permitId) async {
+  /// Owner or admin cancels a PENDING permit -> CANCELLED, in a transaction.
+  ///  Writes cancelled_by.
+  /// Throws StateError if missing, [actorId] is neither owner nor admin,
+  /// or the status does not allow it. Issue #43.
+  Future<void> cancelPermit(
+    String actorId,
+    String permitId, {
+    bool isAdmin = false,
+  }) async {
     final ref = _permits.doc(permitId);
 
-    //----------------- transaction from snapshot --------------------
     return _db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
 
-    //failure/guard messages
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
 
-      if (snapshot.data()!['user_id'] != userId) {
-        throw StateError('Permit $permitId does not belong to user $userId');
+      final data = snapshot.data()!;
+      if (!isAdmin && data['user_id'] != actorId) {
+        throw StateError('Permit $permitId does not belong to user $actorId');
       }
 
-      if (snapshot.data()!['permit_status'] != PermitStatus.pending.value 
-        && snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-        throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
+      if (data['permit_status'] != PermitStatus.pending.value) {
+        throw StateError('Only PENDING permits can be cancelled.');
       }
 
-      //write
       transaction.update(ref, {
         'permit_status': PermitStatus.cancelled.value,
+        'cancelled_by': actorId,
       });
     });
   }
