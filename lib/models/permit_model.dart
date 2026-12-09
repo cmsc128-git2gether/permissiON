@@ -20,6 +20,7 @@ class PermitModel {
   final String? disapprovalReason;     // Set when denied
   final String? approvedBy;           // FK -> users/{admin_id}; null until acted on
   final DateTime? approvedAt;
+  final String? cancelledBy;          // FK -> users/{user_id}; null unless cancelled
   final String? qrId;                 // FK -> qr/{qr_id}; null on default
   final DateTime createdAt;
   final int? floor;                // null on permits filed before this field existed
@@ -45,6 +46,7 @@ class PermitModel {
     this.disapprovalReason,
     this.approvedBy,
     this.approvedAt,
+    this.cancelledBy,
     this.qrId,
     required this.createdAt,
     this.floor,
@@ -128,6 +130,7 @@ class PermitModel {
       approvedBy: data['approved_by'],
       approvedAt: (data['approved_at'] as Timestamp?)?.toDate(),
       qrId: data['qr_id'],
+      cancelledBy: data['cancelled_by'],
       createdAt: (data['created_at'] as Timestamp?)?.toDate() ?? DateTime.now(),
       floor: data['floor'] as int?,
       wing: data['wing'] as String? ?? '',
@@ -157,6 +160,7 @@ class PermitModel {
       'approved_by': approvedBy,
       'approved_at': approvedAt == null ? null : Timestamp.fromDate(approvedAt!),
       'qr_id': qrId,
+      'cancelled_by': cancelledBy,
       'created_at': Timestamp.fromDate(createdAt),
       'floor': floor,
       'wing': wing,

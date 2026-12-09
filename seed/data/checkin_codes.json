@@ -2,9 +2,10 @@
   {
     "id": "pActive",
     "data": {
+      "permit_id": "pActive",
       "code": "123456",
       "generated_by": "$uid:admin.demo@example.com",
-      "expires_at": { "$minsFromNow": 120 },
+      "expires_at": { "$minsFromNow": 5 },
       "code_status": null,
       "checkin_at": null,
       "checkin_by": null
@@ -13,9 +14,10 @@
   {
     "id": "pLateFileActive",
     "data": {
+      "permit_id": "pLateFileActive",
       "code": "048213",
       "generated_by": "$uid:admin.demo@example.com",
-      "expires_at": { "$minsFromNow": 120 },
+      "expires_at": { "$minsFromNow": 5 },
       "code_status": null,
       "checkin_at": null,
       "checkin_by": null
