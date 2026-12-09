@@ -128,6 +128,21 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
+              const Expanded(
+                child: Text(
+                  'Select Return Date',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton(
+                key: const Key('close-calendar'),
+                tooltip: 'Close',
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ]),
+            const Divider(height: AppSpacing.sm),
+            Row(children: [
               IconButton(
                 key: const Key('prev-month'),
                 tooltip: 'Previous month',
@@ -161,16 +176,24 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
                 for (var d = 1; d <= days; d++) _cell(DateTime(_month.year, _month.month, d)),
               ],
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ElevatedButton(
-                style: AppTheme.flowButton,
-                onPressed: !canConfirm
-                    ? null
-                    : () => Navigator.of(context)
-                        .pop(DateTimeRange(start: _start!, end: _end ?? _start!)),
-                child: const Text('Confirm'),
-              ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                ElevatedButton(
+                  style: AppTheme.flowButton,
+                  onPressed: !canConfirm
+                      ? null
+                      : () => Navigator.of(context)
+                          .pop(DateTimeRange(start: _start!, end: _end ?? _start!)),
+                  child: const Text('Confirm'),
+                ),
+              ],
             ),
           ]),
         ),

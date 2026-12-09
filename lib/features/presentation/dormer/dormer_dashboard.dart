@@ -21,7 +21,6 @@ const _maxPending = 1;
 /// Max width to keep the dashboard feeling like a phone layout on wider screens.
 const _maxContentWidth = 480.0;
 
-
 /// Homepage for end_user (dormer) accounts.
 class StudentHomeScreen extends StatefulWidget {
   const StudentHomeScreen({
@@ -43,10 +42,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  /// A section that is always on screen, enclosed in a shadowed
-  /// container matching the profile cards. Shows its permits or [empty],
-  /// with "(count/limit)" next to the heading.
-   Widget _section({
+  /// A section that is always on screen, enclosed in a clean frosted-grey
+  /// container with sharp edges and a pink outline (no drop shadow).
+  Widget _section({
     required Key key,
     required String heading,
     required int limit,
@@ -65,15 +63,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        color: Color(0x009c9c9c),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color.fromARGB(255, 241, 57, 109).withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: const Color.fromARGB(31, 156, 156, 156),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color.fromARGB(255, 255, 255, 255),
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,14 +115,20 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     );
   }
 
-
   // Opens the check-in dialog for a given permit.
-  Future<void> _openCheckIn(PermitModel p) => showCheckinCodeDialog(
-        context,
-        service: widget.service,
-        userId: widget.userId,
-        permitId: p.id,
+  Future<void> _openCheckIn(PermitModel p) async {
+    final checkedIn = await showCheckinCodeDialog(
+      context,
+      service: widget.service,
+      userId: widget.userId,
+      permitId: p.id,
+    );
+    if (checkedIn == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Checked in successfully!')),
       );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +183,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 const SizedBox(height: AppSpacing.md),
                 _section(
                   key: const Key('pending_permit_card'),
-                  heading: 'Pending / Reviewed',
+                  heading: 'Pending',
                   limit: _maxPending,
                   permits: pending,
                   initiallyOpen: false,

@@ -11,6 +11,10 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.flow, width: 1.5),
+        ),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: Padding(
