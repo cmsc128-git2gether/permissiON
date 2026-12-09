@@ -45,14 +45,6 @@ class LateFilingIndicator extends StatelessWidget {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Filed at past 6PM deadline',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: _text,
-                  ),
-                ),
-                Text(
                   'Filed at $time',
                   style: const TextStyle(fontSize: 14, color: _text),
                 ),
@@ -62,7 +54,11 @@ class LateFilingIndicator extends StatelessWidget {
                 ),
                 const Text(
                   'Reason',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _text),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: _text,
+                  ),
                 ),
                 Text(
                   lateFilingReasonText,

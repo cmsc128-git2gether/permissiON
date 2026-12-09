@@ -124,8 +124,9 @@ _Note: previously existing accounts who already set their passwords are not repl
 ## checkin_codes/{permitId}
 | Field | Type | Example |
 |---|---|---|
+| permit_id | string | <permit_id> |
 | code | string | 123456 |
-| generated_by | string | admin_id |
+| generated_by | string | <admin_id> |
 | code_status | string | DONE |
 | checkin_at | null | MM/DD/YYYY HH:MM |
 | checkin_by | null | <dormer uid> |

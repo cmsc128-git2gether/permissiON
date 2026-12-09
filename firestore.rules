@@ -86,6 +86,19 @@ service cloud.firestore {
     // the explanation is written here. The admin's all-permits list orders by
     // created_at alone, which Firestore indexes automatically.
     match /permits/{permitId} {
+      //System auto-deny, where an admin's device runs expireStalePending(),
+      //which denies PENDING permits created before today's Manila midnight. 
+      allow update: if isAdmin()
+        && resource.data.permit_status == 'PENDING'
+        && request.resource.data.permit_status == 'DENIED'
+        && request.resource.data.approved_by == 'system'
+        && request.resource.data.disapproval_reason == 'Not reviewed before 12:00 AM'
+        && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['permit_status', 'approved_by', 'disapproval_reason'])
+        && resource.data.created_at.toMillis() <
+                request.time.toMillis() - ((request.time.toMillis() + 28800000) % 86400000);
+
+
       // allows dormer to create a pending permit
       allow create: if isAuthenticated() 
         && isEndUser()
@@ -103,20 +116,22 @@ service cloud.firestore {
       && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['actual_time_in', 'time_in_recorded_by', 'permit_status', 'approved_by', 'approved_at', 'disapproval_reason'])
       && request.resource.data.permit_status in
-         ['PENDING', 'ACTIVE', 'CANCELLED', 'DENIED', 'COMPLETED', 'OVERDUE']
+         ['PENDING', 'ACTIVE', 'DENIED', 'COMPLETED', 'OVERDUE']
       // recorded admin for approval and time in record should match admin_id of the logged in user
       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['approved_by'])
           || request.resource.data.approved_by == request.auth.uid || request.resource.data.approved_by == null)
       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['time_in_recorded_by'])
           || request.resource.data.time_in_recorded_by == request.auth.uid || request.resource.data.time_in_recorded_by == null))
-
-        // allows permit owner to cancel a pending or an active permit
-        || (isEndUser()
-        && resource.data.user_id == request.auth.uid
-        && isPermitOwner(permitId)
-        && resource.data.permit_status in ['PENDING', 'ACTIVE']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['permit_status'])
-        && request.resource.data.permit_status == 'CANCELLED')
+        // owner or admin cancels a PENDING permit
+        || ((isAdmin()
+            || (isEndUser()
+            && resource.data.user_id == request.auth.uid
+            && isPermitOwner(permitId)))
+        && resource.data.permit_status == 'PENDING'
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['permit_status', 'cancelled_by'])
+        && request.resource.data.permit_status == 'CANCELLED'
+        && request.resource.data.cancelled_by == request.auth.uid)
 
         // owner completes their own ACTIVE or OVERDUE permit by submitting the
         // check-in code (submitCheckinCode): one update, checked against checkin_codes
@@ -135,7 +150,7 @@ service cloud.firestore {
         && request.time <
              get(/databases/$(database)/documents/checkin_codes/$(permitId)).data.expires_at
         // code must not be cancelled or used already 
-        && get (/databases/$(database)/documents/checkin_codes/$(permitId)).data.code_status == null
+        && get(/databases/$(database)/documents/checkin_codes/$(permitId)).data.get('code_status', null) == null
         // nothing else may change
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['permit_status', 'actual_time_in', 'checkin_code_submitted']));
@@ -156,9 +171,9 @@ service cloud.firestore {
         && request.resource.data.code is string
         && request.resource.data.code.matches('^[0-9]{6}$')
         && request.resource.data.generated_by == request.auth.uid
-        && request.resource.data.code_status == null
-        && request.resource.data.checkin_at == null
-        && request.resource.data.checkin_by == null
+        && request.resource.data.get('code_status', null) == null
+&& request.resource.data.get('checkin_at', null) == null
+&& request.resource.data.get('checkin_by', null) == null
         && request.resource.data.expires_at is timestamp
         && request.resource.data.expires_at > request.time
         // expires_at is clock.now() + 5 min from the admin device; the cap
@@ -168,7 +183,7 @@ service cloud.firestore {
       allow update: if isEndUser()
         && isPermitOwner(permitId)
         && get(/databases/$(database)/documents/permits/$(permitId)).data.permit_status in ['ACTIVE', 'OVERDUE']
-        && resource.data.code_status == null
+        && resource.data.get('code_status', null) == null
         && resource.data.expires_at > request.time
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['code_status', 'checkin_at', 'checkin_by'])
@@ -182,7 +197,9 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['code_status'])
         && request.resource.data.code_status == 'CANCELLED';
       // cannot be deleted
-      allow delete: if false;
+      allow delete: if isAdmin()
+      && getAfter(/databases/$(database)/documents/permits/$(permitId)).data.permit_status
+        in ['COMPLETED', 'CANCELLED', 'DENIED'];
     }
     // Room attendance is admin-only; corrections overwrite the same document.
     match /room_checks/{checkId} {
