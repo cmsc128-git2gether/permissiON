@@ -81,14 +81,14 @@ void main() {
     expect(find.text('Signed in as $_email'), findsOneWidget);
   });
 
-  testWidgets('Log out signs out', (tester) async {
+  testWidgets('Sign out signs out', (tester) async {
     setSize(tester, const Size(1200, 800));
     final auth = MockFirebaseAuth(signedIn: true);
     await tester.pumpWidget(buildApp(onLogout: () => auth.signOut()).app);
     await tester.pumpAndSettle();
 
     expect(auth.currentUser, isNotNull);
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(auth.currentUser, isNull);
   });
