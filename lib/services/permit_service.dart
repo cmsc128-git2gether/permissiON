@@ -332,6 +332,7 @@ Future<String> generateCheckinCode(String adminId, String permitId) async {
       'checkin_at': null,
       'checkin_by': null,
     });
+    });
     return code;
   }
 
