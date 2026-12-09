@@ -98,8 +98,9 @@ permits/{permit_id}
 	time_in_recorded_by: admin_id (only when an admin records the time-in)
 	checkin_code_submitted: code the student submitted (only set on check-in)
 	permit_status: "PENDING" | "ACTIVE" | "CANCELLED" | "COMPLETED" | "OVERDUE" | "DENIED"
-	approved_by: admin_id, approved_at: TIMESTAMP | NULL
-	disapproval_reason: STRING | NULL
+	approved_by: admin_id | "system" (set to "system" when a PENDING permit is auto-denied)
+	approved_at: TIMESTAMP | NULL (stays NULL on auto-deny)
+	disapproval_reason: STRING | NULL ("Not reviewed before 12:00 AM" on auto-deny)
 	qr_id: qr_id | NULL (NULL on creation)
 	created_at: TIMESTAMP
 
@@ -130,7 +131,7 @@ delinquency_logs/{delinquency_id}
 - Lower wings and ANNEX_GIRLS use floor 1; upper wings use floor 2. 
 - Legacy profiles without wing remain unassigned until backfilled with verified assignments. 
 - Room check sorts by numeric room, wing, then surname and excludes PENDING, DENIED, and CANCELLED permits.
-
+- Auto-deny, expireStalePending() runs on an admin's device, and denies PENDING permits created before today's Manila midnight (UTC+8). It changes only permit_status, approved_by and disapproval_reason. 
 
 ### Summary of Rules and Flow
 
