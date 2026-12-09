@@ -49,44 +49,27 @@ class AppShell extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text.rich(
+            Text.rich(
+              TextSpan(
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.ink,
+                ),
+                children: [
                   TextSpan(
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.ink,
+                    text: 'Hello, ',
+                    style: TextStyle(
+                      color: AppColors.ink.withValues(alpha: 0.65),
                     ),
-                    children: [
-                      TextSpan(
-                        text: 'Hello, ',
-                        style: TextStyle(
-                          color: AppColors.ink.withValues(alpha: 0.65),
-                        ),
-                      ),
-                      TextSpan(
-                        text: firstName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
                   ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  'Edit Profile',
-                  key: const Key('header_edit_profile_link'),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.primary,
-                    decoration: TextDecoration.underline,
+                  TextSpan(
+                    text: firstName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(width: AppSpacing.sm),
             CircleAvatar(
@@ -119,7 +102,7 @@ class AppShell extends StatelessWidget {
       data: AppTheme.light(),
       child: Builder(
         builder: (context) => Scaffold(
-          backgroundColor: Color.fromARGB(255, 253, 234, 238),
+          backgroundColor: const Color.fromARGB(255, 255, 248, 250),
           appBar: AppBar(
             automaticallyImplyLeading: false,
             backgroundColor: Colors.white,

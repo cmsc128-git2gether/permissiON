@@ -1,7 +1,9 @@
 // Package imports
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 
 // Project imports
+import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/check_in_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
@@ -20,7 +22,6 @@ const _maxPending = 1;
 
 /// Max width to keep the dashboard feeling like a phone layout on wider screens.
 const _maxContentWidth = 480.0;
-
 
 /// Homepage for end_user (dormer) accounts.
 class StudentHomeScreen extends StatefulWidget {
@@ -43,10 +44,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  /// A section that is always on screen, enclosed in a shadowed
-  /// container matching the profile cards. Shows its permits or [empty],
-  /// with "(count/limit)" next to the heading.
-   Widget _section({
+  /// A section that is always on screen, enclosed in a clean white
+  /// container with a pink outline (no drop shadow).
+  Widget _section({
     required Key key,
     required String heading,
     required int limit,
@@ -65,15 +65,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        color: Color(0x009c9c9c),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color.fromARGB(255, 241, 57, 109).withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: const Color.fromARGB(31, 156, 156, 156),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color.fromARGB(255, 255, 255, 255),
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,14 +117,81 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     );
   }
 
-
-  // Opens the check-in dialog for a given permit.
-  Future<void> _openCheckIn(PermitModel p) => showCheckinCodeDialog(
-        context,
-        service: widget.service,
-        userId: widget.userId,
-        permitId: p.id,
+  // Opens the check-in dialog for an active/overdue permit.
+  Future<void> _openCheckIn(PermitModel p) async {
+    final checkedIn = await showCheckinCodeDialog(
+      context,
+      service: widget.service,
+      userId: widget.userId,
+      permitId: p.id,
+    );
+    if (checkedIn == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Checked in successfully!')),
       );
+    }
+  }
+
+  // Opens the confirmation dialog and cancels a pending permit.
+  Future<void> _cancelPermit(PermitModel p) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppDialog(
+        key: const Key('cancel_permit_dialog'),
+        title: 'Cancel Permit',
+        maxWidth: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to cancel your ${p.permitType.label.toLowerCase()} permit to ${p.destination}?',
+              style: TextStyle(color: AppColors.ink.withValues(alpha: 0.75)),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  key: const Key('cancel_permit_keep_button'),
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Keep Permit'),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                ElevatedButton(
+                  key: const Key('cancel_permit_confirm_button'),
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Cancel Permit'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await widget.service.cancelPermit(widget.userId, p.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Permit cancelled.')),
+      );
+    } on StateError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not cancel permit. Please try again.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +249,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   heading: 'Pending / Reviewed',
                   limit: _maxPending,
                   permits: pending,
-                  initiallyOpen: false,
+                  initiallyOpen: true,
+                  actionLabel: 'Cancel Permit',
+                  onAction: _cancelPermit,
                   empty: const _SectionEmpty(
                     key: Key('pending_empty_state'),
                     title: 'Planning to head out?',
@@ -232,7 +298,7 @@ class _SectionEmpty extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800),
-            ),
+ ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,

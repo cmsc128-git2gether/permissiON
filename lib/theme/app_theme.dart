@@ -64,7 +64,7 @@ class AppTheme {
   
 
 
-  static ThemeData light() {
+    static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.action).copyWith(
       primary: AppColors.action,
       onPrimary: Colors.white,
@@ -74,11 +74,16 @@ class AppTheme {
       surface: Colors.white,
     );
 
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: AppColors.action, width: 1.5),
+    );
+
     return ThemeData(
       hintColor: hintColor,
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.pageBg,
+      scaffoldBackgroundColor: Colors.white,
       appBarTheme: AppBarTheme(
         backgroundColor: const Color.fromARGB(255, 255, 255, 255),
         foregroundColor: AppColors.ink,
@@ -96,19 +101,15 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.fieldBg,
-
+        fillColor: Colors.white,
         hintStyle: TextStyle(color: hintColor, fontSize: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.ink, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+        border: fieldBorder,
+        enabledBorder: fieldBorder,
+        focusedBorder: fieldBorder.copyWith(
           borderSide: const BorderSide(color: AppColors.action, width: 2),
         ),
       ),
@@ -131,6 +132,7 @@ class AppTheme {
       ),
     );
   }
+
 
     /// Admin (web) look: raspberry primary, light-pink page, compact controls.
   static ThemeData admin() {
