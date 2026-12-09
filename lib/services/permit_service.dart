@@ -44,7 +44,9 @@ class PermitService {
   }
 
   /// Real-time stream of a user's permits, newest first.
-  Stream<List<PermitModel>> listenToUserPermits(String userId) {
+  /// Search is local to this user's results; no other user's permits are read.
+  Stream<List<PermitModel>> listenToUserPermits(String userId, {String? query}) {
+    final search = query?.trim().toLowerCase() ?? '';
     return _permits
         .where('user_id', isEqualTo: userId)
         .orderBy('created_at', descending: true)
@@ -52,8 +54,22 @@ class PermitService {
         .map(
           (snap) => snap.docs
               .map((doc) => PermitModel.fromFirestore(doc, null))
+              .where(
+                (permit) => search.isEmpty || _matchesUserSearch(permit, search),
+              )
               .toList(),
         );
+  }
+
+  static bool _matchesUserSearch(PermitModel permit, String search) {
+    return [
+      permit.permitType.value,
+      permit.permitStatus.value,
+      permit.destination,
+      permit.purpose,
+      permit.createdAt.toIso8601String(),
+      permit.expectedTimeIn.toIso8601String(),
+    ].any((field) => field.toLowerCase().contains(search));
   }
 
   /// Detail view: live updates for one permit. Emits null if it does not exist.
@@ -169,17 +185,71 @@ class PermitService {
     });
   }
 
-  /// Admin master list, newest first. All permits when [filter] is null.
+  /// Admin master list, newest first unless filtering by expected return time.
+  /// Date bounds are inclusive; a range is ordered by expected_time_in (ascending).
+  /// Name search is local, and a limit applies to matching results, not just the
+  /// first batch of documents before a name search.
   Stream<List<PermitModel>> listenToAllPermits({
     PermitFilter? filter,
-    int limit = 200,
+    int? limit,
   }) {
-    final query = _permits.orderBy('created_at', descending: true).limit(limit);
+    if (limit != null && limit <= 0) {
+      throw ArgumentError.value(limit, 'limit', 'Must be positive');
+    }
+    Query<Map<String, dynamic>> query = _permits;
+    final status = filter?.status;
+    final type = filter?.type;
+    final floor = filter?.floor;
+    final room = filter?.roomNum?.trim();
+    final from = filter?.from;
+    final to = filter?.to;
+    final search = filter?.searchText?.trim().toLowerCase() ?? '';
 
-    return query.snapshots().map(
-      (snap) =>
-          snap.docs.map((d) => PermitModel.fromFirestore(d, null)).toList(),
-    );
+    final statuses = status == null ? filter?.statusOptions : {status};
+    final types = type == null ? filter?.typeOptions : {type};
+    if (statuses?.isEmpty == true || types?.isEmpty == true) {
+      return Stream.value(const <PermitModel>[]);
+    }
+    if (statuses != null) {
+      query = statuses.length == 1
+          ? query.where('permit_status', isEqualTo: statuses.single.value)
+          : query.where('permit_status',
+              whereIn: statuses.map((s) => s.value).toList());
+    }
+    if (types != null) {
+      query = types.length == 1
+          ? query.where('permit_type', isEqualTo: types.single.value)
+          : query.where('permit_type',
+              whereIn: types.map((t) => t.value).toList());
+    }
+    if (floor != null) {
+      query = query.where('floor', isEqualTo: floor);
+    }
+    if (room != null && room.isNotEmpty) {
+      query = query.where('room_num', isEqualTo: room);
+    }
+    if (from != null) {
+      query = query.where('expected_time_in',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(from));
+    }
+    if (to != null) {
+      query = query.where('expected_time_in',
+          isLessThanOrEqualTo: Timestamp.fromDate(to));
+    }
+
+    query = from != null || to != null
+        ? query.orderBy('expected_time_in')
+        : query.orderBy('created_at', descending: true);
+    if (limit != null && search.isEmpty) query = query.limit(limit);
+
+    return query.snapshots().map((snap) {
+      final permits = snap.docs.map((d) => PermitModel.fromFirestore(d, null));
+      if (search.isEmpty) return permits.toList();
+      final matches = permits.where((permit) =>
+          permit.fullName.toLowerCase().contains(search) ||
+          permit.displayName.toLowerCase().contains(search));
+      return (limit == null ? matches : matches.take(limit)).toList();
+    });
   }
 
   /// Admin review queue: PENDING only, oldest first.
@@ -218,9 +288,8 @@ class PermitService {
         throw StateError('Permit $permitId does not belong to user $actorId');
       }
 
-      if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
-          snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-        throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
+      if (snapshot.data()!['permit_status'] != PermitStatus.pending.value) {
+        throw StateError('Only PENDING permits can be cancelled.');
       }
 
       // THIS CODE IS IMPLEMENTED FOR THE NEXT SEMESTER, KEEP COMMENTED TO AVOID ERRORS
