@@ -9,13 +9,13 @@ import '../models/checkin_code.dart';
 import '../utils/time_utils.dart';
 
 class PermitService {
-  //optional firestore instance for testing, otherwise use default
+  // Optional firestore instance for testing, otherwise use default.
   PermitService({FirebaseFirestore? firestore})
-    : _db = firestore ?? FirebaseFirestore.instance;
+      : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
-  //helper shortcut to 'permits/' collection
+  // Helper shortcut to 'permits/' collection.
   CollectionReference<Map<String, dynamic>> get _permits =>
       _db.collection('permits');
 
@@ -28,11 +28,7 @@ class PermitService {
   static bool isAfterFilingCutoff(DateTime now) => now.hour >= 18;
 
   /// New permit is saved as PENDING with empty review fields. Returns the new id.
-  /// [lateReason] is accepted for the contract but NOT applied yet.
-  /// Issue #5 will require it after the cutoff and write is_late_filing
-  /// and late_filing_reason.
   Future<String> createPermit(PermitModel permit, {String? lateReason}) async {
-    // block user from making a permit if a pending already exists
     if (await hasPendingPermit(permit.userId)) {
       throw StateError('You already have a pending permit.');
     }
@@ -76,7 +72,6 @@ class PermitService {
     String status, {
     String? disapprovalReason,
   }) {
-    // fail fast
     if (status != PermitStatus.denied.value && disapprovalReason != null) {
       throw ArgumentError(
         'disapprovalReason should only be provided when denying a permit',
@@ -121,7 +116,7 @@ class PermitService {
   Future<void> _ensureNoOtherActive(String permitId) async {
     final doc = await _permits.doc(permitId).get();
     final userId = doc.data()?['user_id'] as String?;
-    if (userId == null) return; // the transaction reports the missing permit
+    if (userId == null) return;
     final others = await _permits
         .where('user_id', isEqualTo: userId)
         .where(
@@ -134,53 +129,39 @@ class PermitService {
     }
   }
 
-  /// Admin manually records the actual return time: ACTIVE -> COMPLETED.
+  /// Admin manually records the actual return time: ACTIVE/OVERDUE -> COMPLETED.
   /// Uses the injected clock unless [at] is given. Also writes time_in_recorded_by.
   /// Throws ArgumentError if [at] is in the future.
-  /// Throws StateError if the permit is missing, not ACTIVE, or already timed in.
-  //admin manual override of a permit's status, for now throws unimplemented error
-  // issue #44
+  /// Throws StateError if the permit is missing, not ACTIVE/OVERDUE, or already timed in.
   Future<void> recordTimeIn(
     String permitId,
     String adminId, {
     DateTime? at,
   }) async {
-    // validates time is not future
     if (at != null && at.isAfter(clock.now())) {
       throw ArgumentError('Time-in cannot be in the future.');
     }
 
     final ref = _permits.doc(permitId);
-    // final qr = _db.collection(qrId);
-    // jic of using the qr
 
-    // transaction
     await _db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
 
-      // failure messages, StateErrors
-      // missing permit
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
-      // non-ACTIVE permit, non-OVERDUE permit
       if (snapshot.data()!['permit_status'] != PermitStatus.active.value &&
           snapshot.data()!['permit_status'] != PermitStatus.overdue.value) {
         throw StateError(
           'Only ACTIVE or OVERDUE permits can have a recorded time-in.',
         );
       }
-      // already has a time-in
       if (snapshot.data()!['actual_time_in'] != null) {
         throw StateError('Permit $permitId already has a recorded time-in.');
       }
 
-      //write
       transaction.update(ref, {
-        //'actual_time_in': at != null ? toTimestamp(at) : FieldValue.serverTimestamp(),
-        'actual_time_in': toTimestamp(
-          at ?? clock.now(),
-        ), // injected clock.now() instead of server timestamp
+        'actual_time_in': toTimestamp(at ?? clock.now()),
         'time_in_recorded_by': adminId,
         'permit_status': PermitStatus.completed.value,
       });
@@ -189,18 +170,12 @@ class PermitService {
     });
   }
 
-  // ===========================================================================
-  // Contract stubs: signatures only. Behavior comes from the issue noted.
-  // ===========================================================================
-
   /// Admin master list, newest first. All permits when [filter] is null.
-  /// Implemented in issue #42 (filters in the filter issue).
   Stream<List<PermitModel>> listenToAllPermits({
     PermitFilter? filter,
     int limit = 200,
   }) {
-    // issue #79: apply filter (status, type, date created, etc.)
-    var query = _permits.orderBy('created_at', descending: true).limit(limit);
+    final query = _permits.orderBy('created_at', descending: true).limit(limit);
 
     return query.snapshots().map(
       (snap) =>
@@ -208,12 +183,11 @@ class PermitService {
     );
   }
 
-  /// Admin review queue: PENDING only, oldest first. Issue #43.
-  //admin history of all pending permits to be implemented in issue #43
+  /// Admin review queue: PENDING only, oldest first.
   Stream<List<PermitModel>> listenToPendingPermits({int? limit}) {
     var query = _permits
         .where('permit_status', isEqualTo: PermitStatus.pending.value)
-        .orderBy('created_at'); // oldest or first requests first
+        .orderBy('created_at');
     if (limit != null) query = query.limit(limit);
 
     return query.snapshots().map(
@@ -223,9 +197,9 @@ class PermitService {
   }
 
   /// Owner or admin cancels a PENDING permit -> CANCELLED, in a transaction.
-  ///  Writes cancelled_by.
+  /// Writes cancelled_by.
   /// Throws StateError if missing, [actorId] is neither owner nor admin,
-  /// or the status does not allow it. Issue #43.
+  /// or the status is not PENDING.
   Future<void> cancelPermit(
     String actorId,
     String permitId, {
@@ -236,7 +210,6 @@ class PermitService {
     return _db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
 
-      //failure/guard messages
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
@@ -250,17 +223,6 @@ class PermitService {
         throw StateError('Only PENDING permits can be cancelled.');
       }
 
-      // THIS CODE IS IMPLEMENTED FOR THE NEXT SEMESTER, KEEP COMMENTED TO AVOID ERRORS
-      // ONLY PENDING PERMITS CAN BE CANCELLED AS OF NOW
-      // if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
-      //     snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-      //   throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
-      // }
-
-      //write
-      transaction.update(ref, {'permit_status': PermitStatus.cancelled.value});
-      
-
       transaction.update(ref, {
         'permit_status': PermitStatus.cancelled.value,
         'cancelled_by': actorId,
@@ -269,8 +231,6 @@ class PermitService {
   }
 
   /// Owner extends an ACTIVE permit's expected return.
-  /// Throws StateError if missing, not owned, not ACTIVE, or
-  /// [newExpectedTimeIn] is not after the current one.
   Future<void> extendPermit(
     String userId,
     String permitId,
@@ -280,8 +240,6 @@ class PermitService {
   }
 
   /// Owner changes the type of a PENDING or ACTIVE permit.
-  /// An ACTIVE permit goes back to PENDING for re-approval.
-  /// Throws StateError if missing, not owned, or in another status.
   Future<void> changePermitType(
     String userId,
     String permitId,
@@ -321,7 +279,6 @@ class PermitService {
     return denied;
   }
 
-  
   /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
   /// stored in checkin_codes/{permitId}, replacing any older one.
   /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
@@ -337,6 +294,7 @@ class PermitService {
         throw StateError('Permit is not eligible for check-in');
       }
       tx.set(_db.collection('checkin_codes').doc(permitId), {
+        'permit_id': permitId,
         'code': code,
         'generated_by': adminId,
         'expires_at': Timestamp.fromDate(
@@ -349,38 +307,8 @@ class PermitService {
     });
     return code;
   }
-    
 
-    // COMMENTED OUT SINCE THIS IS A DUPLICATE CODE: GENERATE CHECKIN CODE
-/// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
-/// stored in checkin_codes/{permitId}, replacing any older one.
-/// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
-  // Future<String> generateCheckinCode(String adminId, String permitId) async {
-  //   final code = Random.secure().nextInt(1000000).toString().padLeft(6, '0');
-  //   await _db.runTransaction((tx) async {
-  //     final permit = await tx.get(_permits.doc(permitId));
-  //     final data = permit.data();
-  //     if (data == null ||
-  //         (data['permit_status'] != PermitStatus.active.value &&
-  //         data['permit_status'] != PermitStatus.overdue.value) ||
-  //         data['actual_time_in'] != null) {
-  //       throw StateError('Permit is not eligible for check-in');
-  //     }
-  //     tx.set(_db.collection('checkin_codes').doc(permitId), {
-  //       'permit_id': permitId,
-  //       'code': code,
-  //       'generated_by': adminId,
-  //       'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
-  //       'code_status': null,
-  //       'checkin_at': null,
-  //       'checkin_by': null,
-  //     });
-  //     });
-  //     return code;
-  //   }
-
-  /// Checks if the student already has a pending permit
-
+  /// Checks if the student already has a pending permit.
   Future<bool> hasPendingPermit(String userId) async {
     final snap = await _permits
         .where('user_id', isEqualTo: userId)
@@ -411,9 +339,9 @@ class PermitService {
     }
   }
 
-  // returns and counts ACTIVE and OVERDUE permits of resident/student
+  /// Returns and counts ACTIVE and OVERDUE permits of resident/student.
   Stream<int> countActivePermits(String userId) {
-    var query = _permits
+    final query = _permits
         .where(
           'permit_status',
           whereIn: [PermitStatus.active.value, PermitStatus.overdue.value],
@@ -423,7 +351,7 @@ class PermitService {
     return query.snapshots().map((snap) => snap.size).distinct();
   }
 
-  // Admin listens to the check-in code for a permit, if any. Emits null if none.
+  /// Admin listens to the check-in code for a permit, if any. Emits null if none.
   Stream<CheckinCode?> listenToCheckinCode(String permitId) =>
       _db.collection('checkin_codes').doc(permitId).snapshots().map((s) {
         final d = s.data();
