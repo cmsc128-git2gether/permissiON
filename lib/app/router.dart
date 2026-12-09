@@ -21,6 +21,8 @@ import 'package:permission_app/features/presentation/widgets/loading_state.dart'
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
 import 'package:permission_app/services/permit_service.dart';
+import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
+
 
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
@@ -135,7 +137,7 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
                 emergencyContactPerson: req.contactPerson,
                 emergencyContactNum: req.contactNumber,
                 expectedTimeIn: req.expectedReturnUtc,
-                createdAt: DateTime.now(), // overwritten by the server timestamp
+                createdAt: filingNow(), // overwritten by the server timestamp
                 isLateFiling: lateReason != null,
                 lateFilingReason: lateReason,
               ),
