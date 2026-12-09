@@ -72,7 +72,7 @@ class MyApp extends StatelessWidget {
             // Re-keyed on each change so the bottom bar recomputes late/closed.
             ValueListenableBuilder<Duration>(
               valueListenable: _demoOffset,
-              builder: (_, offset, __) =>
+              builder: (_, offset, _) =>
                   KeyedSubtree(key: ValueKey(offset), child: app),
             ),
             const _DemoPanel(),
@@ -115,7 +115,7 @@ class _DemoPanel extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: ValueListenableBuilder<Duration>(
               valueListenable: _demoOffset,
-              builder: (_, __, ___) => Column(
+              builder: (_, _, _) => Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
