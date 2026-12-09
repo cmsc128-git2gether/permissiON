@@ -317,6 +317,7 @@ class PermitService {
     return denied;
   }
 
+  
   /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
   /// stored in checkin_codes/{permitId}, replacing any older one.
   /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
@@ -342,32 +343,37 @@ class PermitService {
         'checkin_by': null,
       });
     });
+    return code;
+  }
+    
+
+    // COMMENTED OUT SINCE THIS IS A DUPLICATE CODE: GENERATE CHECKIN CODE
 /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
 /// stored in checkin_codes/{permitId}, replacing any older one.
 /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
-Future<String> generateCheckinCode(String adminId, String permitId) async {
-  final code = Random.secure().nextInt(1000000).toString().padLeft(6, '0');
-  await _db.runTransaction((tx) async {
-    final permit = await tx.get(_permits.doc(permitId));
-    final data = permit.data();
-    if (data == null ||
-        (data['permit_status'] != PermitStatus.active.value &&
-         data['permit_status'] != PermitStatus.overdue.value) ||
-        data['actual_time_in'] != null) {
-      throw StateError('Permit is not eligible for check-in');
-    }
-    tx.set(_db.collection('checkin_codes').doc(permitId), {
-      'permit_id': permitId,
-      'code': code,
-      'generated_by': adminId,
-      'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
-      'code_status': null,
-      'checkin_at': null,
-      'checkin_by': null,
-    });
-    });
-    return code;
-  }
+  // Future<String> generateCheckinCode(String adminId, String permitId) async {
+  //   final code = Random.secure().nextInt(1000000).toString().padLeft(6, '0');
+  //   await _db.runTransaction((tx) async {
+  //     final permit = await tx.get(_permits.doc(permitId));
+  //     final data = permit.data();
+  //     if (data == null ||
+  //         (data['permit_status'] != PermitStatus.active.value &&
+  //         data['permit_status'] != PermitStatus.overdue.value) ||
+  //         data['actual_time_in'] != null) {
+  //       throw StateError('Permit is not eligible for check-in');
+  //     }
+  //     tx.set(_db.collection('checkin_codes').doc(permitId), {
+  //       'permit_id': permitId,
+  //       'code': code,
+  //       'generated_by': adminId,
+  //       'expires_at': Timestamp.fromDate(clock.now().add(const Duration(minutes: 5))),
+  //       'code_status': null,
+  //       'checkin_at': null,
+  //       'checkin_by': null,
+  //     });
+  //     });
+  //     return code;
+  //   }
 
   /// Checks if the student already has a pending permit
 
