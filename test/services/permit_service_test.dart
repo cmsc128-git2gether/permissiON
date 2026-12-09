@@ -422,12 +422,27 @@ void main() {
 
     test('admin cancels a PENDING permit', () async {
       await seedPermit('p1');
+      final before = await load('p1');
 
       await permitService.cancelPermit('admin_1', 'p1', isAdmin: true);
 
       final after = await load('p1');
-      expect(after['permit_status'], 'CANCELLED');
-      expect(after['cancelled_by'], 'admin_1');
+      expect(after['user_id'], before['user_id']);
+      expect(after['permit_type'], before['permit_type']);
+      final data = await load('p1');
+      expect(data['permit_status'], 'CANCELLED');
+      expect(data['cancelled_by'], 'admin_1');
+    });
+
+    test('admin cannot cancel an ACTIVE permit', () async {
+      await seedPermit('p1', status: PermitStatus.active);
+
+      await expectLater(
+        permitService.cancelPermit('admin_1', 'p1', isAdmin: true),
+        throwsStateError,
+      );
+
+      expect((await load('p1'))['permit_status'], 'ACTIVE');
     });
 
     test('owner cancels an ACTIVE permit', () async {

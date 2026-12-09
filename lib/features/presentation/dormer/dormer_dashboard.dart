@@ -1,7 +1,9 @@
 // Package imports
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 
 // Project imports
+import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/check_in_dialog.dart';
 import 'package:permission_app/features/presentation/widgets/error_state.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
@@ -42,8 +44,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  /// A section that is always on screen, enclosed in a clean frosted-grey
-  /// container with sharp edges and a pink outline (no drop shadow).
+  /// A section that is always on screen, enclosed in a clean white
+  /// container with a pink outline (no drop shadow).
   Widget _section({
     required Key key,
     required String heading,
@@ -115,7 +117,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     );
   }
 
-  // Opens the check-in dialog for a given permit.
+  // Opens the check-in dialog for an active/overdue permit.
   Future<void> _openCheckIn(PermitModel p) async {
     final checkedIn = await showCheckinCodeDialog(
       context,
@@ -126,6 +128,67 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     if (checkedIn == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Checked in successfully!')),
+      );
+    }
+  }
+
+  // Opens the confirmation dialog and cancels a pending permit.
+  Future<void> _cancelPermit(PermitModel p) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppDialog(
+        key: const Key('cancel_permit_dialog'),
+        title: 'Cancel Permit',
+        maxWidth: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to cancel your ${p.permitType.label.toLowerCase()} permit to ${p.destination}?',
+              style: TextStyle(color: AppColors.ink.withValues(alpha: 0.75)),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  key: const Key('cancel_permit_keep_button'),
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Keep Permit'),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                ElevatedButton(
+                  key: const Key('cancel_permit_confirm_button'),
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Cancel Permit'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await widget.service.cancelPermit(widget.userId, p.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Permit cancelled.')),
+      );
+    } on StateError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not cancel permit. Please try again.'),
+        ),
       );
     }
   }
@@ -183,10 +246,12 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 const SizedBox(height: AppSpacing.md),
                 _section(
                   key: const Key('pending_permit_card'),
-                  heading: 'Pending',
+                  heading: 'Pending / Reviewed',
                   limit: _maxPending,
                   permits: pending,
-                  initiallyOpen: false,
+                  initiallyOpen: true,
+                  actionLabel: 'Cancel Permit',
+                  onAction: _cancelPermit,
                   empty: const _SectionEmpty(
                     key: Key('pending_empty_state'),
                     title: 'Planning to head out?',
@@ -233,7 +298,7 @@ class _SectionEmpty extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800),
-            ),
+ ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,

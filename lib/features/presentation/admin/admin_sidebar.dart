@@ -34,6 +34,7 @@ class AdminSidebar extends StatelessWidget {
               ),
               const Text('Admin', style: TextStyle(fontSize: 11)),
               const Divider(height: 24),
+
               _SidebarItem(
                 label: 'Permit Logs',
                 selected: currentPath.startsWith('/admin/permit-logs'),

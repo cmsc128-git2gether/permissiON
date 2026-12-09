@@ -56,13 +56,10 @@ class DelinquencyService {
       if (data == null ||
           data['present'] != false ||
           data['has_permit'] != false) {
-        return;
-      }
+        return; }
       final checkedAt = data['checked_at'] as Timestamp?;
       if (checkedAt == null || !checkedAt.toDate().isBefore(cutoff)) return;
-      if ((await tx.get(log)).exists) {
-        return;
-      }
+      if ((await tx.get(log)).exists) return;
       tx.set(
         log,
         DelinquencyLogModel(
@@ -106,13 +103,13 @@ class DelinquencyService {
             userId: permit.userId,
             permitId: doc.id,
             violationType: ViolationType.lateCheckIn,
-            violationDescription:
-                'Not returned by expected date/time of return',
+            violationDescription: 'Late return',
           ).toFirestore(),
         );
         return 1;
       });
     }
+    
     // The completed permits that returned after the expected return time and have no log is also flagged.
     final completed = await permits
         .where('permit_status', isEqualTo: PermitStatus.completed.value)
