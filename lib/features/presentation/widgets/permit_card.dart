@@ -4,6 +4,7 @@ import 'package:permission_app/features/presentation/widgets/status_chip.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/theme/app_theme.dart';
 import 'package:permission_app/utils/format.dart';
+import 'package:clock/clock.dart';
 
 // Card that shows the details of a permit, with optional student info and action button.
 class PermitCard extends StatefulWidget {
@@ -56,7 +57,7 @@ class _PermitCardState extends State<PermitCard> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StatusChip(p.permitStatus, expanded: true),
+              StatusChip(p.effectiveStatusAt(clock.now()), expanded: true),
               const SizedBox(height: AppSpacing.md),
               // Header row with chevron on left, permit type and number
               Row(

@@ -89,6 +89,9 @@ class PermitModel {
       permitStatus == PermitStatus.pending &&
       createdAt.isBefore(DateTime(now.year, now.month, now.day));
 
+  PermitStatus effectiveStatusAt(DateTime now) =>
+    isOverdueAt(now) ? PermitStatus.overdue : permitStatus;
+
   // Builds a PermitModel from the Firestore doc at permits/{id}
   factory PermitModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
