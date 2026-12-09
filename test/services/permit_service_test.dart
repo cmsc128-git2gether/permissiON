@@ -424,6 +424,9 @@ void main() {
 
       await permitService.cancelPermit('admin_1', 'p1', isAdmin: true);
 
+      final after = await load('p1');
+      expect(after['user_id'], before['user_id']);
+      expect(after['permit_type'], before['permit_type']);
       final data = await load('p1');
       expect(data['permit_status'], 'CANCELLED');
       expect(data['cancelled_by'], 'admin_1');

@@ -20,6 +20,18 @@ import 'package:permission_app/features/presentation/login_screen.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
+import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
+
+// File imports
+import '../features/presentation/auth_notifier.dart';
+import '../features/presentation/dormer/dormer_dashboard.dart';
+import '../features/presentation/dormer/student_history_screen.dart';
+
+import '../features/presentation/login_screen.dart';
+import '../features/presentation/admin/admin_permit_history_screen.dart';
+import '../features/presentation/admin/admin_shell.dart';
+import '../features/authentication/data/auth_repository.dart';
+import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
 
@@ -191,6 +203,14 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
           GoRoute(
             path: '/admin',
             builder: (context, _) => const PermitLogsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/room-check',
+            builder: (_, _) => const RoomCheckPage(),
+          ),
+          GoRoute(
+            path: '/admin/delinquency-tracker',
+            builder: (_, _) => const DelinquencyTrackerScreen(),
           ),
         ],
       ),
