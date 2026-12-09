@@ -103,7 +103,7 @@ class AppBottomBar extends StatelessWidget {
                       : theme.colorScheme.primary,
                   shape: CircleBorder(
                     side: isLate && !isClosed
-                        ? BorderSide(color: theme.colorScheme.error, width: 3)
+                        ? BorderSide(color: Colors.red, width: 3)
                         : BorderSide.none,
                   ),
                   elevation: isClosed ? 0 : 6,

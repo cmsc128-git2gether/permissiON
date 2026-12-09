@@ -1,6 +1,8 @@
 import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+// Project Imports
 import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_summary.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_validators.dart';
@@ -13,6 +15,8 @@ import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/theme/app_theme.dart';
 import 'package:permission_app/features/presentation/dormer/permits/late_filing_dialog.dart';
 import 'package:permission_app/services/permit_service.dart';
+import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
+
 
 import 'package:permission_app/utils/format.dart' as utils;
 
@@ -214,20 +218,34 @@ Future<void> _next() async {
     }
   }
 
-  Future<void> _showSuccess(NewPermitRequest request) async {
+    Future<void> _showSuccess(NewPermitRequest request) async {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Permit request submitted'),
-        content: SingleChildScrollView(child: PermitSummary(request)),
-        actions: [
-          ElevatedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Okay')),
-        ],
+      builder: (ctx) => AppDialog(
+        title: 'Permit request submitted',
+        maxWidth: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PermitSummary(request),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton(
+                style: AppTheme.flowButton,
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Okay'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     if (mounted) context.go(AppRoutes.home);
   }
+
 
   // ---- layout ----
 

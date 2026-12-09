@@ -1,6 +1,8 @@
 // Package imports
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/dormer/permits/permit_request.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Project imports
 import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
@@ -44,19 +46,51 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
+  /// Persisted IDs of cancelled/denied permits dismissed via "Got it".
+  Set<String> _dismissedIds = {};
+  bool _loadedDismissed = false;
+
+  String get _prefsKey => 'dismissed_permits_${widget.userId}';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDismissedIds();
+  }
+
+  Future<void> _loadDismissedIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_prefsKey) ?? const [];
+    if (!mounted) return;
+    setState(() {
+      _dismissedIds = saved.toSet();
+      _loadedDismissed = true;
+    });
+  }
+
+  Future<void> _dismissPermit(String permitId) async {
+    setState(() => _dismissedIds.add(permitId));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_prefsKey, _dismissedIds.toList());
+  }
+
   /// A section that is always on screen, enclosed in a clean white
   /// container with a pink outline (no drop shadow).
   Widget _section({
     required Key key,
     required String heading,
     required int limit,
+    int? count,
     required List<PermitModel> permits,
     required Widget empty,
     bool initiallyOpen = true,
     String? actionLabel,
     void Function(PermitModel)? onAction,
+    String? Function(PermitModel)? actionLabelBuilder,
+    VoidCallback? Function(PermitModel)? onActionBuilder,
   }) {
     final headingColor = AppTheme.sectionHeading.color ?? AppColors.ink;
+    final displayCount = count ?? permits.length;
 
     return Container(
       key: key,
@@ -65,11 +99,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        color: const Color.fromARGB(31, 156, 156, 156),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color.fromARGB(146, 241, 241, 241),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: const Color.fromARGB(255, 255, 255, 255),
-          width: 1.5,
+          width: 5.0,
         ),
       ),
       child: Column(
@@ -85,7 +119,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               children: [
                 TextSpan(text: heading),
                 TextSpan(
-                  text: ' (${permits.length}/$limit)',
+                  text: ' ($displayCount/$limit)',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w400,
@@ -105,9 +139,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 permit: permits[i],
                 collapsible: true,
                 initiallyOpen: initiallyOpen,
-                actionLabel: actionLabel,
-                onAction:
-                    onAction == null ? null : () => onAction(permits[i]),
+                actionLabel:
+                    actionLabelBuilder?.call(permits[i]) ?? actionLabel,
+                onAction: onActionBuilder != null
+                    ? onActionBuilder(permits[i])
+                    : (onAction == null ? null : () => onAction(permits[i])),
               ),
               if (i < permits.length - 1)
                 const SizedBox(height: AppSpacing.md),
@@ -203,13 +239,37 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         if (snap.hasError) {
           return const ErrorState(message: 'Could not load permits');
         }
-        if (!snap.hasData) return const LoadingState();
+        if (!snap.hasData || !_loadedDismissed) return const LoadingState();
 
         final all = snap.data!;
-        final active =
-            all.where((p) => _activeStatuses.contains(p.permitStatus)).toList();
+        final active = all
+            .where((p) => _activeStatuses.contains(p.permitStatus))
+            .take(_maxActive)
+            .toList();
+
+        final recentCutoff = clock.now().subtract(const Duration(hours: 24));
+        final currentPending = all
+            .where((p) => p.permitStatus == PermitStatus.pending)
+            .take(_maxPending)
+            .toList();
+
+        final recentReviewed = currentPending.isNotEmpty
+            ? <PermitModel>[]
+            : all
+                .where((p) {
+                  if (p.permitStatus != PermitStatus.cancelled &&
+                      p.permitStatus != PermitStatus.denied) {
+                    return false;
+                  }
+                  if (_dismissedIds.contains(p.id)) return false;
+                  final endedAt = p.approvedAt ?? p.createdAt;
+                  return endedAt.isAfter(recentCutoff);
+                })
+                .take(_maxPending)
+                .toList();
+
         final pending =
-            all.where((p) => p.permitStatus == PermitStatus.pending).toList();
+            currentPending.isNotEmpty ? currentPending : recentReviewed;
 
         final greeting = theme.textTheme.headlineMedium
             ?.copyWith(color: AppColors.heading);
@@ -246,12 +306,19 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 const SizedBox(height: AppSpacing.md),
                 _section(
                   key: const Key('pending_permit_card'),
-                  heading: 'Pending / Reviewed',
+                  heading: 'Awaiting Review',
                   limit: _maxPending,
+                  count: currentPending.length,
                   permits: pending,
                   initiallyOpen: true,
-                  actionLabel: 'Cancel Permit',
-                  onAction: _cancelPermit,
+                  actionLabelBuilder: (p) =>
+                      p.permitStatus == PermitStatus.pending
+                          ? 'Cancel Permit'
+                          : 'Got it',
+                  onActionBuilder: (p) =>
+                      p.permitStatus == PermitStatus.pending
+                          ? () => _cancelPermit(p)
+                          : () => _dismissPermit(p.id),
                   empty: const _SectionEmpty(
                     key: Key('pending_empty_state'),
                     title: 'Planning to head out?',
@@ -298,7 +365,7 @@ class _SectionEmpty extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800),
- ),
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,

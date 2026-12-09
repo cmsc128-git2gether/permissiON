@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:permission_app/features/presentation/widgets/permit_card.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _userId = 'u1';
 final _filedAt = DateTime(2026, 11, 22, 17, 0);
@@ -19,6 +21,7 @@ Future<void> addPermit(
   String id,
   String status, {
   String userId = _userId,
+  DateTime? createdAt,
 }) {
   return db.collection('permits').doc(id).set({
     'user_id': userId,
@@ -34,7 +37,7 @@ Future<void> addPermit(
     'permit_status': status,
     'disapproval_reason': null,
     'actual_time_in': null,
-    'created_at': Timestamp.fromDate(_filedAt),
+    'created_at': Timestamp.fromDate(createdAt ?? _filedAt),
   });
 }
 
@@ -85,7 +88,10 @@ Finder heading(String text) => find.text(text, findRichText: true);
 void main() {
   late FakeFirebaseFirestore db;
 
-  setUp(() => db = FakeFirebaseFirestore());
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    db = FakeFirebaseFirestore();
+  });
 
   group('StudentHomeScreen', () {
     testWidgets('shows the page header', (t) async {
@@ -101,7 +107,7 @@ void main() {
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
       expect(cardsIn('active_permit_card'), findsNothing);
       expect(find.byKey(const Key('active_empty_state')), findsOneWidget);
-      expect(heading('Pending / Reviewed (1/1)'), findsOneWidget);
+      expect(heading('Awaiting Review (1/1)'), findsOneWidget);
     });
 
     testWidgets('active and overdue appear in Active section', (t) async {
@@ -109,11 +115,11 @@ void main() {
       await addPermit(db, 'o1', 'OVERDUE');
       await pumpDashboard(t, db);
 
-      expect(cardsIn('active_permit_card'), findsNWidgets(2));
+      expect(cardsIn('active_permit_card'), findsOneWidget);
       expect(find.byKey(const Key('active_empty_state')), findsNothing);
       expect(cardsIn('pending_permit_card'), findsNothing);
       expect(find.byKey(const Key('pending_empty_state')), findsOneWidget);
-      expect(heading('Active (2/1)'), findsOneWidget);
+      expect(heading('Active (1/1)'), findsOneWidget);
     });
 
     testWidgets('both active and pending', (t) async {
@@ -127,7 +133,6 @@ void main() {
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
     });
 
-
     testWidgets('a newly filed permit appears without reloading', (t) async {
       await pumpDashboard(t, db); // starts empty
 
@@ -140,7 +145,7 @@ void main() {
 
       expect(cardsIn('pending_permit_card'), findsOneWidget);
       expect(find.byKey(const Key('pending_empty_state')), findsNothing);
-      expect(heading('Pending / Reviewed (1/1)'), findsOneWidget);
+      expect(heading('Awaiting Review (1/1)'), findsOneWidget);
     });
 
     testWidgets('a status change on the stream moves the permit', (t) async {
@@ -161,9 +166,32 @@ void main() {
       expect(cardsIn('pending_permit_card'), findsNothing);
       expect(find.byKey(const Key('pending_empty_state')), findsOneWidget);
     });
-  });
 
-        testWidgets('"I\'m back" opens the check-in code input dialog', (t) async {
+    testWidgets('counter changes to (0/1) when pending permit is denied',
+        (t) async {
+      final now = DateTime(2026, 11, 22, 18, 0);
+      await withClock(Clock.fixed(now), () async {
+        await addPermit(db, 'p1', 'PENDING', createdAt: _filedAt);
+        await pumpDashboard(t, db);
+
+        expect(heading('Awaiting Review (1/1)'), findsOneWidget);
+
+        await db.collection('permits').doc('p1').update({
+          'permit_status': 'DENIED',
+          'disapproval_reason': 'Incomplete details',
+          'approved_at': Timestamp.fromDate(now),
+        });
+        await t.pump();
+        await t.pumpAndSettle();
+
+        expect(cardsIn('pending_permit_card'), findsOneWidget);
+        expect(heading('Awaiting Review (0/1)'), findsOneWidget);
+        expect(find.text('Got it'), findsOneWidget);
+      });
+    });
+
+
+    testWidgets('"I\'m back" opens the check-in code input dialog', (t) async {
       await addPermit(db, 'a1', 'ACTIVE');
       await pumpDashboard(t, db);
 
@@ -195,5 +223,6 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('checkin_code_dialog')), findsNothing);
     });
-
+  });
 }
+

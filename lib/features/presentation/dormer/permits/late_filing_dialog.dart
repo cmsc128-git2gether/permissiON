@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_app/theme/app_theme.dart';
 
 const lateReasonFieldKey = Key('lateReasonField');
 
@@ -32,8 +33,21 @@ class _LateFilingDialogState extends State<LateFilingDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: AppColors.action, width: 1.5),
+    );
+
     return AlertDialog(
-      title: const Text('Late filing'),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.flow, width: 1.5),
+      ),
+      title: const Text(
+        'Late filing',
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +67,23 @@ class _LateFilingDialogState extends State<LateFilingDialog> {
             },
             decoration: InputDecoration(
               labelText: 'Reason for late filing',
+              labelStyle: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+              hintText: 'Enter your reason...',
+              hintStyle: TextStyle(
+                color: Colors.grey.shade400,
+                fontWeight: FontWeight.w400,
+              ),
+              filled: true,
+              fillColor: const Color(0xFFF3F4F6),
               errorText: _error,
+              border: border,
+              enabledBorder: border,
+              focusedBorder: border.copyWith(
+                borderSide: const BorderSide(color: AppColors.action, width: 2),
+              ),
             ),
           ),
         ],

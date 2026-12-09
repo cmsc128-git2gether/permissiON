@@ -21,13 +21,11 @@ import 'package:permission_app/features/presentation/login_screen.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
-import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
-
-// File imports
-import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
 import 'package:permission_app/features/presentation/dormer/mobile_login.dart';
+
+
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
 //
@@ -91,10 +89,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
 
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
+        
         rootKey,
         displayName: () => 'Dormer', // fallback
-        displayNameStream: FirebaseAuth.instance.authStateChanges().asyncExpand(
-          //reads given_name and surname
+        displayNameStream: FirebaseAuth.instance.authStateChanges().asyncExpand( //reads given_name and surname
           (user) {
             if (user == null) return Stream.value('Dormer');
             return FirebaseFirestore.instance
@@ -102,13 +100,13 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
                 .doc(user.uid)
                 .snapshots()
                 .map((doc) {
-                  final data = doc.data();
-                  if (data == null) return 'Dormer';
-                  final given = (data['given_name'] as String? ?? '').trim();
-                  final surname = (data['surname'] as String? ?? '').trim();
-                  final full = '$given $surname'.trim();
-                  return full.isEmpty ? 'Dormer' : full;
-                });
+              final data = doc.data();
+              if (data == null) return 'Dormer';
+              final given = (data['given_name'] as String? ?? '').trim();
+              final surname = (data['surname'] as String? ?? '').trim();
+              final full = '$given $surname'.trim();
+              return full.isEmpty ? 'Dormer' : full;
+            });
           },
         ),
         hasPending: () async {
@@ -202,14 +200,6 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
           GoRoute(
             path: '/admin',
             builder: (context, _) => const PermitLogsScreen(),
-          ),
-          GoRoute(
-            path: '/admin/room-check',
-            builder: (_, _) => const RoomCheckPage(),
-          ),
-          GoRoute(
-            path: '/admin/delinquency-tracker',
-            builder: (_, _) => const DelinquencyTrackerScreen(),
           ),
         ],
       ),

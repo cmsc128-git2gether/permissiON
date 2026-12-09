@@ -11,6 +11,7 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Dialog(
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: AppColors.flow, width: 1.5),

@@ -84,7 +84,7 @@ void main() {
     });
   });
 
-  group('"+" button', () {
+ group('"+" button', () {
     testWidgets('has an accessible tooltip, visible label, and calls onAdd',
         (t) async {
       var addCalls = 0;
@@ -116,7 +116,7 @@ void main() {
 
       final fab = t.widget<Material>(find.byKey(const Key('tab-add')));
       final shape = fab.shape as CircleBorder;
-      expect(shape.side.color, error);
+      expect(shape.side.color, Colors.red);
       expect(shape.side.width, 3);
     });
 

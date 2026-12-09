@@ -10,6 +10,7 @@ import 'package:permission_app/features/presentation/widgets/loading_state.dart'
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/router/app_router.dart';
 import 'package:permission_app/theme/app_theme.dart';
+import 'package:permission_app/features/presentation/widgets/app_dialog.dart';
 
 const filer = PermitFiler(
   surname: 'Dela Cruz',
@@ -130,7 +131,7 @@ Future<void> reachConfirm(WidgetTester t, {String type = 'Overnight'}) async {
 }
 
 Finder get submitButton => find.widgetWithText(ElevatedButton, 'Submit');
-Finder get dialog => find.byType(AlertDialog);
+Finder get dialog => find.byType(AppDialog);
 
 VoidCallback? onPressedOf(WidgetTester t, String label) =>
     t.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, label)).onPressed;
