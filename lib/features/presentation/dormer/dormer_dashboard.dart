@@ -21,6 +21,7 @@ const _maxPending = 1;
 /// Max width to keep the dashboard feeling like a phone layout on wider screens.
 const _maxContentWidth = 480.0;
 
+
 /// Homepage for end_user (dormer) accounts.
 class StudentHomeScreen extends StatefulWidget {
   const StudentHomeScreen({
@@ -42,10 +43,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   late final Stream<List<PermitModel>> _permits =
       widget.service.listenToUserPermits(widget.userId);
 
-  /// A section that is always on screen, enclosed in a white shadowed
-  /// container. Shows its permits or [empty], with "(count/limit)" next to
-  /// the heading.
-  Widget _section({
+  /// A section that is always on screen, enclosed in a shadowed
+  /// container matching the profile cards. Shows its permits or [empty],
+  /// with "(count/limit)" next to the heading.
+   Widget _section({
     required Key key,
     required String heading,
     required int limit,
@@ -64,8 +65,15 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        color: Color.fromRGBO(240, 217, 224, 1),
-        borderRadius: BorderRadius.circular(12),
+        color: Color(0x009c9c9c),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color.fromARGB(255, 241, 57, 109).withValues(alpha: 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,21 +81,19 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           Text.rich(
             TextSpan(
               style: AppTheme.sectionHeading.copyWith(
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: FontWeight.w900,
-                shadows: [
-                  Shadow(offset: const Offset(0.5, 0), color: headingColor),
-                  Shadow(offset: const Offset(-0.5, 0), color: headingColor),
-                ],
+                color: headingColor,
               ),
               children: [
                 TextSpan(text: heading),
                 TextSpan(
                   text: ' (${permits.length}/$limit)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w400,
-                    shadows: [],
+                    color: headingColor,
+                    shadows: const [],
                   ),
                 ),
               ],
@@ -113,6 +119,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       ),
     );
   }
+
 
   // Opens the check-in dialog for a given permit.
   Future<void> _openCheckIn(PermitModel p) => showCheckinCodeDialog(
@@ -154,16 +161,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   'Your Current Permits',
                   style: greeting?.copyWith(
                     fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(
-                        offset: const Offset(0.5, 0),
-                        color: greeting.color ?? AppColors.ink,
-                      ),
-                      Shadow(
-                        offset: const Offset(-0.5, 0),
-                        color: greeting.color ?? AppColors.ink,
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -227,7 +224,7 @@ class _SectionEmpty extends StatelessWidget {
             Icon(
               Icons.inbox_outlined,
               size: 72,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+              color: AppColors.flow.withValues(alpha: 0.45),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
