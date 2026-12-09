@@ -8,6 +8,7 @@ import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/features/presentation/widgets/permit_dialog_shell.dart';
 import 'package:permission_app/services/permit_service.dart';
+import 'package:permission_app/services/permit_filter.dart';
 import 'admin_permit_filter_row.dart';
 import 'admin_permit_table.dart';
 
@@ -22,6 +23,8 @@ class PermitLogsScreen extends StatefulWidget {
 
 class _PermitLogsScreenState extends State<PermitLogsScreen> {
   late Stream<List<PermitModel>> _stream = _buildStream();
+  late final Stream<List<PermitModel>> _pendingStream =
+      PermitService(firestore: widget.firestore).listenToPendingPermits();
   late final Timer _tick;
   DateTime _manilaNow = _now();
 
@@ -33,10 +36,16 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
       DateTime.now().toUtc().add(const Duration(hours: 8));
 
   Stream<List<PermitModel>> _buildStream() =>
-      PermitModel.collectionOf(widget.firestore ?? FirebaseFirestore.instance)
-          .orderBy('created_at', descending: true) // newest first
-          .snapshots()
-          .map((s) => s.docs.map((d) => d.data()).toList());
+      PermitService(firestore: widget.firestore).listenToAllPermits(
+        filter: PermitFilter(
+          statusOptions: _statuses.length == PermitStatus.values.length
+              ? null
+              : _statuses,
+          typeOptions: _types.length == PermitType.values.length
+              ? null
+              : _types,
+        ),
+      );
 
   @override
   void initState() {
@@ -62,10 +71,9 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
       final matchesSearch =
           q.isEmpty ||
           p.fullName.toLowerCase().contains(q) ||
+          p.displayName.toLowerCase().contains(q) ||
           p.roomNum.toLowerCase().contains(q);
-      return matchesSearch &&
-          _statuses.contains(p.permitStatus) &&
-          _types.contains(p.permitType);
+      return matchesSearch;
     }).toList();
   }
 
@@ -84,9 +92,6 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
       stream: _stream,
       builder: (context, snap) {
         final all = snap.data ?? const <PermitModel>[];
-        final pending = all
-            .where((p) => p.permitStatus == PermitStatus.pending)
-            .length;
         final rows = _applyFilters(all);
 
         Widget body;
@@ -104,7 +109,8 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
               ],
             ),
           );
-        } else if (!snap.hasData) {
+        } else if (snap.connectionState == ConnectionState.waiting ||
+            !snap.hasData) {
           body = const Center(child: CircularProgressIndicator());
         } else if (rows.isEmpty) {
           body = const Center(child: Text('No permits found.'));
@@ -117,18 +123,28 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PageHeader(
-                title: 'Permit Logs',
-                subtitle:
-                    '$_timeLabel · $pending permits waiting for your review.',
+              StreamBuilder<List<PermitModel>>(
+                stream: _pendingStream,
+                builder: (context, pendingSnap) => PageHeader(
+                  title: 'Permit Logs',
+                  subtitle: pendingSnap.hasData
+                      ? '$_timeLabel · ${pendingSnap.data!.length} permits waiting for your review.'
+                      : _timeLabel,
+                ),
               ),
               const SizedBox(height: 16),
               PermitFilterRow(
                 statuses: _statuses,
                 types: _types,
                 onQueryChanged: (v) => setState(() => _query = v),
-                onStatusesChanged: (v) => setState(() => _statuses = v),
-                onTypesChanged: (v) => setState(() => _types = v),
+                onStatusesChanged: (v) => setState(() {
+                  _statuses = v;
+                  _stream = _buildStream();
+                }),
+                onTypesChanged: (v) => setState(() {
+                  _types = v;
+                  _stream = _buildStream();
+                }),
               ),
               const SizedBox(height: 24),
               Expanded(child: body),
