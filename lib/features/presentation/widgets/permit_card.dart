@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/widgets/detail_row.dart';
 import 'package:permission_app/features/presentation/widgets/status_chip.dart';
+import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/theme/app_theme.dart';
 import 'package:permission_app/utils/format.dart';
-import 'package:permission_app/models/permit_model.dart';
+import 'package:clock/clock.dart';
 
-//card that shows the details of a permit, with optional student info and action button
+// Card that shows the details of a permit, with optional student info and action button.
 class PermitCard extends StatefulWidget {
   const PermitCard({
     super.key,
@@ -37,25 +38,29 @@ class _PermitCardState extends State<PermitCard> {
     final reason = p.lateFilingReason?.trim();
     final theme = Theme.of(context);
 
-    // Aligns detail labels directly under the first letter of "WEEKEND PERMIT"
-    const double contentIndent = 32.0;
+    // Reduced indent so permit details have more horizontal room
+    const double contentIndent = 8.0;
 
-       return Card(
+    return Card(
       elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            StatusChip(p.permitStatus, expanded: true),
-            const SizedBox(height: AppSpacing.md),
-            //header row with chevron on left, permit type and number
-            InkWell(
-              onTap: widget.collapsible
-                  ? () => setState(() => _open = !_open)
-                  : null,
-              child: Row(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: widget.collapsible
+            ? () => setState(() => _open = !_open)
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusChip(p.effectiveStatusAt(clock.now()), expanded: true),
+              const SizedBox(height: AppSpacing.md),
+              // Header row with chevron on left, permit type and number
+              Row(
                 children: [
                   if (widget.collapsible) ...[
                     Icon(
@@ -64,119 +69,124 @@ class _PermitCardState extends State<PermitCard> {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  Text(
-                    '${p.permitType.value} PERMIT',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    '#${p.displayNumber}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${p.permitType.value} PERMIT  ',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          TextSpan(
+                            text: '#${p.displayNumber}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-            //collapsed preview row
-            if (!_open) ...[
-              Padding(
-                padding: EdgeInsets.only(
-                  top: AppSpacing.sm,
-                  bottom: AppSpacing.xs,
-                  left: widget.collapsible ? contentIndent : AppSpacing.xs,
-                  right: AppSpacing.xs,
-                ),
-                child: DetailRow(
-                  'Expected Return',
-                  formatDateTime(p.expectedTimeIn),
-                ),
-              ),
-            ],
-            if (_open) ...[
-              Padding(
-                padding: EdgeInsets.only(
-                  top: AppSpacing.md,
-                  left: widget.collapsible ? contentIndent : AppSpacing.xs,
-                  right: AppSpacing.xs,
-                ),
-                //show the details of the permit in a column of DetailRow widgets
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.showStudent) ...[
-                      DetailRow('Student', p.fullName),
-                      DetailRow('Room', p.roomNum),
-                    ],
-                    DetailRow('Purpose', p.purpose),
-                    DetailRow('Destination', p.destination),
-                    DetailRow('Filed at', formatDateTime(p.createdAt)),
-                    DetailRow(
-                      'Expected Return',
-                      formatDateTime(p.expectedTimeIn),
-                    ),
-                    if (p.isLateFiling) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer.withValues(
-                            alpha: 0.45,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: theme.colorScheme.error.withValues(
-                              alpha: 0.3,
-                            ),
-                          ),
-                        ),
-                        child: Text.rich(
-                          TextSpan(
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onErrorContainer,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            children: [
-                              const TextSpan(
-                                text: 'Late filing: ',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              TextSpan(
-                                text: (reason == null || reason.isEmpty)
-                                    ? 'No reason given'
-                                    : reason,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              //show the action button if provided
-              if (widget.actionLabel != null && widget.onAction != null)
+              // Collapsed preview row
+              if (!_open) ...[
                 Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.lg),
-                  child: SizedBox(
-                    width: 155,
-                    child: ElevatedButton(
-                      onPressed: widget.onAction,
-                      style: ElevatedButton.styleFrom(
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Text(widget.actionLabel!),
-                    ),
+                  padding: EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    bottom: AppSpacing.xs,
+                    left: widget.collapsible ? contentIndent : 0,
+                  ),
+                  child: DetailRow(
+                    'Expected Return',
+                    formatDateTime(p.expectedTimeIn),
                   ),
                 ),
+              ],
+              if (_open) ...[
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: AppSpacing.md,
+                    left: widget.collapsible ? contentIndent : 0,
+                  ),
+                  // Show the details of the permit in a column of DetailRow widgets
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.showStudent) ...[
+                        DetailRow('Student', p.fullName),
+                        DetailRow('Room', p.roomNum),
+                      ],
+                      DetailRow('Purpose', p.purpose),
+                      DetailRow('Destination', p.destination),
+                      DetailRow('Filed at', formatDateTime(p.createdAt)),
+                      DetailRow(
+                        'Expected Return',
+                        formatDateTime(p.expectedTimeIn),
+                      ),
+                      if (p.isLateFiling) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer.withValues(
+                              alpha: 0.45,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: theme.colorScheme.error.withValues(
+                                alpha: 0.3,
+                              ),
+                            ),
+                          ),
+                          child: Text.rich(
+                            TextSpan(
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              children: [
+                                const TextSpan(
+                                  text: 'Late filing: ',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                TextSpan(
+                                  text: (reason == null || reason.isEmpty)
+                                      ? 'No reason given'
+                                      : reason,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                // Show the action button if provided
+                if (widget.actionLabel != null && widget.onAction != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.lg),
+                    child: SizedBox(
+                      width: 155,
+                      child: ElevatedButton(
+                        onPressed: widget.onAction,
+                        style: ElevatedButton.styleFrom(
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(widget.actionLabel!),
+                      ),
+                    ),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

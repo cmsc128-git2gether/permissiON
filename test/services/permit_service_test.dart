@@ -406,23 +406,55 @@ void main() {
       expect((await load('p1'))['permit_status'], 'CANCELLED');
     });
 
-    test('owner cancels an ACTIVE permit', () async {
-      await seedPermit('p1', status: PermitStatus.active);
 
-      await permitService.cancelPermit(ownerId, 'p1');
-
-      expect((await load('p1'))['permit_status'], 'CANCELLED');
-    });
-
-    test('cancelling changes only the status field', () async {
-      await seedPermit('p1', status: PermitStatus.pending);
+    test('cancelling changes only permit_status and cancelled_by', () async {
+      await seedPermit('p1');
       final before = await load('p1');
 
       await permitService.cancelPermit(ownerId, 'p1');
 
       final after = await load('p1');
+      final changed = after.keys.where((k) => before[k] != after[k]).toSet();
+      expect(changed, {'permit_status', 'cancelled_by'});
+      expect(after['cancelled_by'], ownerId);
+    });
+
+        test('admin cancels a PENDING permit', () async {
+      await seedPermit('p1');
+
+      await permitService.cancelPermit('admin_1', 'p1', isAdmin: true);
+
+      final after = await load('p1');
       expect(after['user_id'], before['user_id']);
       expect(after['permit_type'], before['permit_type']);
+      final data = await load('p1');
+      expect(data['permit_status'], 'CANCELLED');
+      expect(data['cancelled_by'], 'admin_1');
+    });
+
+    test('admin cannot cancel an ACTIVE permit', () async {
+      await seedPermit('p1', status: PermitStatus.active);
+
+      await expectLater(
+        permitService.cancelPermit('admin_1', 'p1', isAdmin: true),
+        throwsStateError,
+      );
+
+      expect((await load('p1'))['permit_status'], 'ACTIVE');
+    });
+
+    test('throws StateError for a checked-in ACTIVE permit', () async {
+      await seedPermit('p1', status: PermitStatus.active);
+      await db.collection('permits').doc('p1').update({
+        'actual_time_in': Timestamp.now(),
+      });
+
+      await expectLater(
+        permitService.cancelPermit(ownerId, 'p1'),
+        throwsStateError,
+      );
+
+      expect((await load('p1'))['permit_status'], 'ACTIVE');
     });
 
     //=== StateError cases ===
@@ -995,6 +1027,86 @@ void main() {
           isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable'),
         ),
       );
+    });
+  });
+  group('PermitService - expireStalePending', () {
+    // now = 12:00 UTC Dec 1 = 8:00 PM Manila Dec 1.
+    // manilaDayStart(now) = 12:00 AM Manila Dec 1 = 16:00 UTC Nov 30.
+    final now = DateTime.utc(2026, 12, 1, 12);
+    final cutoff = DateTime.utc(2026, 11, 30, 16);
+    final before = cutoff.subtract(const Duration(hours: 1));
+
+    Future<void> seedAt(String id, PermitStatus status, DateTime createdAt) =>
+        db.collection('permits').doc(id).set({
+          ...createMockPermit(id: id, userId: 'u1', status: status).toFirestore(),
+          'created_at': Timestamp.fromDate(createdAt),
+        });
+
+    Future<Map<String, dynamic>> load(String id) async =>
+        (await db.collection('permits').doc(id).get()).data()!;
+
+    Future<int> run() =>
+        withClock(Clock.fixed(now), () => permitService.expireStalePending());
+
+    test('denies PENDING permits created before the cutoff only', () async {
+      await seedAt('old', PermitStatus.pending, before);
+      await seedAt('atCutoff', PermitStatus.pending, cutoff);
+      await seedAt('after', PermitStatus.pending, now);
+
+      expect(await run(), 1);
+      expect((await load('old'))['permit_status'], 'DENIED');
+      expect((await load('atCutoff'))['permit_status'], 'PENDING');
+      expect((await load('after'))['permit_status'], 'PENDING');
+    });
+
+    test('leaves non-PENDING permits untouched', () async {
+      for (final status in PermitStatus.values
+          .where((s) => s != PermitStatus.pending)) {
+        await seedAt(status.value, status, before);
+      }
+
+      expect(await run(), 0);
+      for (final status in PermitStatus.values
+          .where((s) => s != PermitStatus.pending)) {
+        expect((await load(status.value))['permit_status'], status.value);
+      }
+    });
+
+    test('writes the reason and approved_by system', () async {
+      await seedAt('old', PermitStatus.pending, before);
+
+      await run();
+
+      final data = await load('old');
+      expect(data['permit_status'], 'DENIED');
+      expect(data['disapproval_reason'], 'Not reviewed before 12:00 AM');
+      expect(data['approved_by'], 'system');
+    });
+
+    test('returns 0 when nothing qualifies', () async {
+      await seedAt('after', PermitStatus.pending, now);
+
+      expect(await run(), 0);
+    });
+
+    test('denies and counts more than one batch (501 permits)', () async {
+      for (var i = 0; i < 501; i++) {
+        await seedAt('p$i', PermitStatus.pending, before);
+      }
+
+      expect(await run(), 501);
+      final stillPending = await db
+          .collection('permits')
+          .where('permit_status', isEqualTo: 'PENDING')
+          .get();
+      expect(stillPending.docs, isEmpty);
+    });
+
+    test('a second run returns 0', () async {
+      await seedAt('old', PermitStatus.pending, before);
+
+      expect(await run(), 1);
+      expect(await run(), 0);
     });
   });
 }
