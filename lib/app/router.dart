@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 // Project imports
 import 'package:permission_app/features/authentication/data/auth_repository.dart';
@@ -74,11 +75,18 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) =>
-            LoginScreen(authRepository: authRepository),
-      ),
+        GoRoute(
+          path: '/login',
+          builder: (context, state) {
+            final isMobile = !kIsWeb &&
+                (defaultTargetPlatform == TargetPlatform.android ||
+                    defaultTargetPlatform == TargetPlatform.iOS);
+            return isMobile
+                ? MobileLoginScreen(authRepository: authRepository)
+                : LoginScreen(authRepository: authRepository);
+          },
+        ),
+
 
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
