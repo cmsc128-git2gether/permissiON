@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/widgets/page_header.dart';
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
-import 'package:permission_app/features/presentation/widgets/admin_permit_details_dialog.dart';
-
+import 'package:permission_app/features/presentation/widgets/permit_dialog_shell.dart';
+import 'package:permission_app/services/permit_service.dart';
 import 'admin_permit_filter_row.dart';
 import 'admin_permit_table.dart';
 
@@ -70,9 +70,11 @@ class _PermitLogsScreenState extends State<PermitLogsScreen> {
   }
 
   void _openDetails(PermitModel permit) {
-    showDialog(
-      context: context,
-      builder: (_) => PermitDetailsDialog(permit: permit),
+    showPermitDialog(
+      context,
+      permit.id,
+      startCheckIn: permit.needsCheckIn,
+      service: PermitService(firestore: widget.firestore),
     );
   }
 

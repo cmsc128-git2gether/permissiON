@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/features/presentation/widgets/status_chip.dart';
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
+import 'package:intl/intl.dart';
+import 'package:permission_app/features/presentation/widgets/info_icon.dart';
 
 const _rose = Color(0xFFA8486A);
 const _actionSize = Size(72, 28);
@@ -37,8 +39,24 @@ class PermitTable extends StatelessWidget {
                 DataColumn(label: Text('TYPE')),
                 DataColumn(label: Text('DESTINATION')),
                 DataColumn(label: Text('PURPOSE')),
-                DataColumn(label: Text('STATUS')),
-                DataColumn(label: Text('ACTION')),
+                DataColumn(
+                  label: Row(
+                    children: [
+                      Text('STATUS'),
+                      InfoIcon('Pending, Active, Completed or Denied'),
+                    ],
+                  ),
+                ),
+                DataColumn(
+                  label: Row(
+                    children: [
+                      Text('ACTION'),
+                      InfoIcon(
+                        'Review pending permits, check in active ones, or view the rest',
+                      ),
+                    ],
+                  ),
+                ),
               ],
               rows: rows
                   .map((p) => _permitRow(p, onOpen: () => onOpen?.call(p)))
@@ -51,33 +69,36 @@ class PermitTable extends StatelessWidget {
   }
 }
 
-DataRow _permitRow(
-  PermitModel item, {
-  required VoidCallback onOpen,
-}) {
+DataRow _permitRow(PermitModel item, {required VoidCallback onOpen}) {
+  final isReview = item.permitStatus == PermitStatus.pending;
+  final isCheckIn = item.needsCheckIn;
+  final label = isReview ? 'Review' : (isCheckIn ? 'Check in' : 'View');
+
   return DataRow(
     color: item.isLateFiling
         ? WidgetStatePropertyAll(Colors.amber.withValues(alpha: 0.12))
         : null,
     cells: [
       DataCell(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.fullName),
-              if (item.isLateFiling) ...[
-                Chip(
-                  label: const Text('Late filing'),
-                  backgroundColor: Colors.amber.shade200,
-                  visualDensity: VisualDensity.compact,
+        Row(
+          children: [
+            Text(item.fullName),
+            if (item.isLateFiling)
+              Tooltip(
+                message:
+                    'Filed at ${DateFormat('h:mm a').format(item.createdAt)}',
+                triggerMode: TooltipTriggerMode.tap,
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.error_outline,
+                    size: 20,
+                    color: Colors.amber,
+                  ),
                 ),
-                Text(item.lateFilingReasonOrDefault),
-              ],
-            ],
-          ),
+              ),
+          ],
         ),
       ),
       DataCell(Text(item.roomNum)),
@@ -86,7 +107,7 @@ DataRow _permitRow(
       DataCell(Text(item.purpose)),
       DataCell(StatusChip(item.permitStatus)),
       DataCell(
-        item.permitStatus == PermitStatus.pending
+        (isReview || isCheckIn)
             ? FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: _rose,
@@ -95,7 +116,7 @@ DataRow _permitRow(
                   textStyle: const TextStyle(fontSize: 12),
                 ),
                 onPressed: onOpen,
-                child: const Text('Review'),
+                child: Text(label),
               )
             : OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -106,9 +127,7 @@ DataRow _permitRow(
                   textStyle: const TextStyle(fontSize: 12),
                 ),
                 onPressed: onOpen,
-                child: const Text(
-                  'View',
-                ), // mockup says View; issue says Details
+                child: Text(label),
               ),
       ),
     ],
