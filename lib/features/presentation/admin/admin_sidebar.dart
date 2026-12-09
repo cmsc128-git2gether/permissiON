@@ -39,14 +39,19 @@ class AdminSidebar extends StatelessWidget {
                 selected: currentPath.startsWith('/admin/permit-logs'),
                 onTap: () => context.go('/admin/permit-logs'),
               ),
-              const _SidebarItem(label: 'Delinquency Tracker', enabled: false),
-              
+
+              _SidebarItem(
+                label: 'Delinquency Tracker',
+                selected: currentPath.startsWith('/admin/delinquency-tracker'),
+                onTap: () => context.go('/admin/delinquency-tracker'),
+              ),
+
               _SidebarItem(
                 label: 'Room Check',
                 selected: currentPath.startsWith('/admin/room-check'),
                 onTap: () => context.go('/admin/room-check'),
               ),
-              
+
               const Spacer(),
               Text(
                 'Signed in as $email',
@@ -74,14 +79,12 @@ class AdminSidebar extends StatelessWidget {
 class _SidebarItem extends StatelessWidget {
   const _SidebarItem({
     required this.label,
-    this.onTap,
-    this.enabled = true,
+    required this.onTap,
     this.selected = false,
   });
 
   final String label;
   final VoidCallback? onTap;
-  final bool enabled;
   final bool selected;
 
   @override
@@ -96,16 +99,14 @@ class _SidebarItem extends StatelessWidget {
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
-          onTap: enabled ? onTap : null, // disabled items never navigate
+          onTap: onTap, // disabled items never navigate
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Text(
               label,
               style: TextStyle(
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected
-                    ? scheme.onPrimary
-                    : scheme.onSurface.withValues(alpha: enabled ? 1 : 0.45),
+                color: selected ? scheme.onPrimary : scheme.onSurface,
               ),
             ),
           ),
