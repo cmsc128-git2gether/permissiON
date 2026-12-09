@@ -125,7 +125,8 @@ delinquency_logs/{delinquency_id}
 	user_id, permit_id
 	violation_type: "LATE CHECK IN" | "NO FILED PERMIT"
 	violation_description
-	reported_by: admin_id | NULL, created_at: TIMESTAMP | NULL
+	reported_by: admin_id | NULL
+	created_at: TIMESTAMP | NULL
 ```
 
 - Lower wings and ANNEX_GIRLS use floor 1; upper wings use floor 2. 
@@ -158,7 +159,7 @@ __Collections__
 | `end_user_profiles` | owner or admin | admin-only, if user exists and is end_user in access_level | owner-only, for display_photo and phone_num only | admin-only |
 | `permits` | owner or admin | end_user as PENDING | admin and/or owner (specs below) | admin-only |
 | `checkin_codes` | admin-only | admin-only (specs below) | admin and/or owner (specs below) | no one |
-| `delinquency_logs` | owner or admin | admin-only | admin-only | admin-only |
+| `delinquency_logs` | admin-only | admin-only | admin-only | admin-only |
 
 __Specifications of Rules for Permits and Checkin Codes__ <br>
 __Permits__

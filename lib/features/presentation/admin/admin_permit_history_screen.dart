@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_app/models/data_enums.dart';
 import 'package:permission_app/models/permit_model.dart';
+import 'package:permission_app/services/permit_service.dart';
 
 // Admin-only screen (restricted to admins only by the router) listing every permit residents have filed, where newest ones are shown first
 class AdminPermitHistoryScreen extends StatefulWidget {
@@ -38,13 +39,7 @@ class _AdminPermitHistoryScreenState extends State<AdminPermitHistoryScreen> {
       return injected;
     }
 
-    // each document is converted to a PermitModel
-    // created_at is written on every permit so ordering on it never loses documents
-    return PermitModel.collectionOf(
-            widget.firestore ?? FirebaseFirestore.instance)
-        .orderBy('created_at', descending: true)
-        .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
+    return PermitService(firestore: widget.firestore).listenToAllPermits();
   }
 
   //placeholder for now 

@@ -199,9 +199,7 @@ class DelinquencyService {
         final log = _logRef(doc.id, ViolationType.overdue);
         final existing = await tx.get(log);
         tx.update(doc.reference, {'permit_status': PermitStatus.overdue.value});
-        if (!existing.exists) {
-          tx.set(log, _logData(permit, ViolationType.overdue));
-        }
+        if (!existing.exists) tx.set(log, _logData(permit, ViolationType.overdue));
         return true;
       });
       if (changed) count++;

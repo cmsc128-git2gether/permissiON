@@ -158,6 +158,7 @@ service cloud.firestore {
       // only admin can delete
       allow delete: if isAdmin();
     }
+
     match /checkin_codes/{permitId} {
       // admin-only read: students can never read the code
       allow read: if isAuthenticated()
@@ -172,13 +173,14 @@ service cloud.firestore {
         && request.resource.data.code.matches('^[0-9]{6}$')
         && request.resource.data.generated_by == request.auth.uid
         && request.resource.data.get('code_status', null) == null
-&& request.resource.data.get('checkin_at', null) == null
-&& request.resource.data.get('checkin_by', null) == null
+        && request.resource.data.get('checkin_at', null) == null
+        && request.resource.data.get('checkin_by', null) == null
         && request.resource.data.expires_at is timestamp
         && request.resource.data.expires_at > request.time
         // expires_at is clock.now() + 5 min from the admin device; the cap
         // allows for clock drift but rejects far-future expiries
         && request.resource.data.expires_at <= request.time + duration.value(10, 'm');
+      
       // permit owner can COMPLETE an ACTIVE permit
       allow update: if isEndUser()
         && isPermitOwner(permitId)
@@ -190,17 +192,20 @@ service cloud.firestore {
         && request.resource.data.code_status == 'DONE'
         && request.resource.data.checkin_by == request.auth.uid
         && request.resource.data.checkin_at == request.time;
+      
       // Admin cancel of an issued code (code_status -> 'CANCELLED'). 
       // allows update admin, cancel. allows update of dormer, can use to update status
       // checkin details
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['code_status'])
         && request.resource.data.code_status == 'CANCELLED';
+      
       // cannot be deleted
       allow delete: if isAdmin()
       && getAfter(/databases/$(database)/documents/permits/$(permitId)).data.permit_status
         in ['COMPLETED', 'CANCELLED', 'DENIED'];
     }
+
     // Room attendance is admin-only; corrections overwrite the same document.
     match /room_checks/{checkId} {
       allow read: if isAdmin();
@@ -216,13 +221,20 @@ service cloud.firestore {
         && request.resource.data.checked_by == request.auth.uid
         && request.resource.data.checked_at == request.time;
     }
+
     match /delinquency_logs/{logId} {
-      // allows read by owner and admin
-      allow read: if isAuthenticated() 
-        && (resource.data.user_id == request.auth.uid || isAdmin());
-      
-      // allows create, update, and delete only by admin
-      allow create, update, delete: if isAdmin();
+      // allows ready, create by admin-only
+      allow read, create: if isAdmin();
+
+      // allows updates on all fields except created_at, user_id, permit_id 
+      // that has to be the same even on update
+      allow update: if isAdmin()
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.user_id == resource.data.user_id
+        && request.resource.data.permitId == resource.data.permitId;
+
+      // allow delete by admin
+      allow delete: if isAdmin();
     }
   }
 }
