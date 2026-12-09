@@ -55,8 +55,8 @@ class DelinquencyService {
       final data = snap.data();
       if (data == null ||
           data['present'] != false ||
-          data['has_permit'] != false)
-        return;
+          data['has_permit'] != false) {
+        return; }
       final checkedAt = data['checked_at'] as Timestamp?;
       if (checkedAt == null || !checkedAt.toDate().isBefore(cutoff)) return;
       if ((await tx.get(log)).exists) return;

@@ -14,7 +14,11 @@ import 'package:permission_app/theme/app_theme.dart';
 import 'package:permission_app/utils/format.dart' as utils;
 
 /// Statuses that belong in History (the dashboard shows active and pending).
-const _historyStatuses = {PermitStatus.completed, PermitStatus.denied};
+const _historyStatuses = {
+  PermitStatus.completed,
+  PermitStatus.denied,
+  PermitStatus.cancelled,
+};
 
 /// Max width to keep the history view feeling like a phone layout on wider screens.
 const _maxContentWidth = 480.0;
@@ -45,7 +49,6 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // final headingColor = AppTheme.sectionHeading.color ?? AppColors.ink;
 
     return StreamBuilder<List<PermitModel>>(
       stream: _permits,
@@ -111,39 +114,45 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 for (int g = 0; g < groups.length; g++) ...[
-                  if (g > 0)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.md,
-                      ),
-                      child: Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: AppColors.ink.withValues(alpha: 0.15),
-                      ),
+                  if (g > 0) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.ink.withValues(alpha: 0.15),
                     ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  // Matches the horizontal inner width of dashboard sections without a border.
                   Padding(
-                    padding: const EdgeInsets.only(left: AppSpacing.xs),
-                    child: Text(
-                      label(groups[g].$1),
-                      key: Key(
-                        'history_header_${groups[g].$1.toIso8601String()}',
-                      ),
-                      style: AppTheme.sectionHeading.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label(groups[g].$1),
+                          key: Key(
+                            'history_header_${groups[g].$1.toIso8601String()}',
+                          ),
+                          style: AppTheme.sectionHeading.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        for (int i = 0; i < groups[g].$2.length; i++) ...[
+                          PermitCard(
+                            permit: groups[g].$2[i],
+                            collapsible: true,
+                          ),
+                          if (i < groups[g].$2.length - 1)
+                            const SizedBox(height: AppSpacing.md),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  for (int i = 0; i < groups[g].$2.length; i++) ...[
-                    PermitCard(
-                      permit: groups[g].$2[i],
-                      collapsible: true,
-                    ),
-                    if (i < groups[g].$2.length - 1)
-                      const SizedBox(height: AppSpacing.md),
-                  ],
                 ],
               ],
             ),

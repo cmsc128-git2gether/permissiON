@@ -113,11 +113,11 @@ class AppShell extends StatelessWidget {
             titleSpacing: AppSpacing.md,
             title: Row(
               children: [
-                Icon(
-                  Icons.assignment_turned_in_rounded,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 28,
-                ),
+                  Image.asset(
+                      'assets/icon.png',
+                      height: 35,
+                      fit: BoxFit.contain,
+                  ),
                 const Spacer(),
                 if (displayNameStream != null)
                   StreamBuilder<String>(
