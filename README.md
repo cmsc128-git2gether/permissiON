@@ -104,6 +104,7 @@ permits/{permit_id}
 	created_at: TIMESTAMP
 
 checkin_codes/{permit_id}
+	permit_id
 	code: 6-digit string
 	generated_by: admin_id
 	expires_at: TIMESTAMP (clock.now() + 5 minutes)
