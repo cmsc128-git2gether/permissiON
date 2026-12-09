@@ -34,19 +34,25 @@ class AdminSidebar extends StatelessWidget {
               ),
               const Text('Admin', style: TextStyle(fontSize: 11)),
               const Divider(height: 24),
+
               _SidebarItem(
                 label: 'Permit Logs',
                 selected: currentPath.startsWith('/admin/permit-logs'),
                 onTap: () => context.go('/admin/permit-logs'),
               ),
-              const _SidebarItem(label: 'Delinquency Tracker', enabled: false),
-              
+
+              _SidebarItem(
+                label: 'Delinquency Tracker',
+                selected: currentPath.startsWith('/admin/delinquency-tracker'),
+                onTap: () => context.go('/admin/delinquency-tracker'),
+              ),
+
               _SidebarItem(
                 label: 'Room Check',
                 selected: currentPath.startsWith('/admin/room-check'),
                 onTap: () => context.go('/admin/room-check'),
               ),
-              
+
               const Spacer(),
               Text(
                 'Signed in as $email',

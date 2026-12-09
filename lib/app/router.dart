@@ -23,6 +23,7 @@ import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';
 import '../features/presentation/admin/admin_shell.dart';
 import '../features/authentication/data/auth_repository.dart';
+import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
 
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
@@ -155,6 +156,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
           GoRoute(
             path: '/admin/room-check',
             builder: (_, _) => const RoomCheckPage(),
+          ),
+          GoRoute(
+            path: '/admin/delinquency-tracker',
+            builder: (_, _) => const DelinquencyTrackerScreen(),
           ),
         ],
       ),
