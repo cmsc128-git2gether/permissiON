@@ -67,7 +67,7 @@ class AdminSidebar extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(44),
                 ),
-                child: const Text('Log out'),
+                child: const Text('Sign out'),
               ),
             ],
           ),

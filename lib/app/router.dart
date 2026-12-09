@@ -4,7 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 // Project imports
 import 'package:permission_app/features/authentication/data/auth_repository.dart';
@@ -22,11 +23,13 @@ import 'package:permission_app/features/presentation/widgets/loading_state.dart'
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
 import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
+import 'package:permission_app/features/presentation/dormer/mobile_login.dart';
 
 // File imports
 import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
+
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
 //
@@ -75,18 +78,18 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
       ),
-        GoRoute(
-          path: '/login',
-          builder: (context, state) {
-            final isMobile = !kIsWeb &&
-                (defaultTargetPlatform == TargetPlatform.android ||
-                    defaultTargetPlatform == TargetPlatform.iOS);
-            return isMobile
-                ? MobileLoginScreen(authRepository: authRepository)
-                : LoginScreen(authRepository: authRepository);
-          },
-        ),
-
+      GoRoute(
+        path: '/login',
+        builder: (context, state) {
+          final isMobile =
+              !kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.android ||
+                  defaultTargetPlatform == TargetPlatform.iOS);
+          return isMobile
+              ? MobileLoginScreen(authRepository: authRepository)
+              : LoginScreen(authRepository: authRepository);
+        },
+      ),
 
       // Student shell with bottom tabs, defined once in app_router.dart.
       ...studentRoutes(
