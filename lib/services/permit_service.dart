@@ -24,7 +24,7 @@ class PermitService {
 
   /// 6 PM filing cutoff (AS5). Pure, so the UI can warn before submitting.
   /// Pass the time in Asia/Manila.
-  static bool isAfterFilingCutoff(DateTime now) => now.hour >= 18;
+  static bool isAfterFilingCutoff(DateTime now) => manilaHour(now) >= 18;
 
   /// New permit is saved as PENDING with empty review fields. Returns the new id.
   /// [lateReason] is accepted for the contract but NOT applied yet.
@@ -251,7 +251,10 @@ class PermitService {
       }
 
       //write
-      transaction.update(ref, {'permit_status': PermitStatus.cancelled.value});
+      transaction.update(ref, {
+        'permit_status': PermitStatus.cancelled.value,
+        'cancelled_by': actorId,
+      });
     });
   }
 
