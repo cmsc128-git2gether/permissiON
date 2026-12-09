@@ -419,8 +419,9 @@ void main() {
       expect(after['cancelled_by'], ownerId);
     });
 
-        test('admin cancels a PENDING permit', () async {
+    test('admin cancels a PENDING permit', () async {
       await seedPermit('p1');
+      final before = await load('p1');
 
       await permitService.cancelPermit('admin_1', 'p1', isAdmin: true);
 
