@@ -445,12 +445,15 @@ void main() {
       expect((await load('p1'))['permit_status'], 'ACTIVE');
     });
 
-    test('owner cancels an ACTIVE permit', () async {
+    test('owner cannot cancel an ACTIVE permit', () async {
       await seedPermit('p1', status: PermitStatus.active);
 
-      await permitService.cancelPermit(ownerId, 'p1');
+      await expectLater(
+        permitService.cancelPermit(ownerId, 'p1'),
+        throwsStateError,
+      );
 
-      expect((await load('p1'))['permit_status'], 'CANCELLED');
+      expect((await load('p1'))['permit_status'], 'ACTIVE');
     });
 
     //=== StateError cases ===
