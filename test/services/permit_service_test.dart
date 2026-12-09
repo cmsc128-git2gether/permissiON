@@ -58,13 +58,15 @@ void main() {
   });
 
   group('PermitService: isAfterFilingCutoff', () {
-    test('false before 6 PM, true at and after', () {
+    test('false before 6 PM Manila, true at and after', () {
+      // 17:59 Manila = 09:59 UTC
       expect(
-        PermitService.isAfterFilingCutoff(DateTime(2026, 11, 10, 17, 59)),
+        PermitService.isAfterFilingCutoff(DateTime.utc(2026, 11, 10, 9, 59)),
         isFalse,
       );
+      // 18:00 Manila = 10:00 UTC
       expect(
-        PermitService.isAfterFilingCutoff(DateTime(2026, 11, 10, 18)),
+        PermitService.isAfterFilingCutoff(DateTime.utc(2026, 11, 10, 10)),
         isTrue,
       );
     });
@@ -406,7 +408,6 @@ void main() {
       expect((await load('p1'))['permit_status'], 'CANCELLED');
     });
 
-
     test('cancelling changes only permit_status and cancelled_by', () async {
       await seedPermit('p1');
       final before = await load('p1');
@@ -444,18 +445,12 @@ void main() {
       expect((await load('p1'))['permit_status'], 'ACTIVE');
     });
 
-    test('throws StateError for a checked-in ACTIVE permit', () async {
+    test('owner cancels an ACTIVE permit', () async {
       await seedPermit('p1', status: PermitStatus.active);
-      await db.collection('permits').doc('p1').update({
-        'actual_time_in': Timestamp.now(),
-      });
 
-      await expectLater(
-        permitService.cancelPermit(ownerId, 'p1'),
-        throwsStateError,
-      );
+      await permitService.cancelPermit(ownerId, 'p1');
 
-      expect((await load('p1'))['permit_status'], 'ACTIVE');
+      expect((await load('p1'))['permit_status'], 'CANCELLED');
     });
 
     //=== StateError cases ===
@@ -1039,7 +1034,11 @@ void main() {
 
     Future<void> seedAt(String id, PermitStatus status, DateTime createdAt) =>
         db.collection('permits').doc(id).set({
-          ...createMockPermit(id: id, userId: 'u1', status: status).toFirestore(),
+          ...createMockPermit(
+            id: id,
+            userId: 'u1',
+            status: status,
+          ).toFirestore(),
           'created_at': Timestamp.fromDate(createdAt),
         });
 
@@ -1061,14 +1060,16 @@ void main() {
     });
 
     test('leaves non-PENDING permits untouched', () async {
-      for (final status in PermitStatus.values
-          .where((s) => s != PermitStatus.pending)) {
+      for (final status in PermitStatus.values.where(
+        (s) => s != PermitStatus.pending,
+      )) {
         await seedAt(status.value, status, before);
       }
 
       expect(await run(), 0);
-      for (final status in PermitStatus.values
-          .where((s) => s != PermitStatus.pending)) {
+      for (final status in PermitStatus.values.where(
+        (s) => s != PermitStatus.pending,
+      )) {
         expect((await load(status.value))['permit_status'], status.value);
       }
     });

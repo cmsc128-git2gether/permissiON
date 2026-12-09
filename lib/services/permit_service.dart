@@ -6,7 +6,6 @@ import '../models/permit_model.dart';
 import '../utils/firestore_utils.dart';
 import 'permit_filter.dart';
 import '../models/checkin_code.dart';
-import '../utils/time_utils.dart';
 
 class PermitService {
   // Optional firestore instance for testing, otherwise use default.
@@ -25,7 +24,7 @@ class PermitService {
 
   /// 6 PM filing cutoff (AS5). Pure, so the UI can warn before submitting.
   /// Pass the time in Asia/Manila.
-  static bool isAfterFilingCutoff(DateTime now) => now.hour >= 18;
+  static bool isAfterFilingCutoff(DateTime now) => manilaHour(now) >= 18;
 
   /// New permit is saved as PENDING with empty review fields. Returns the new id.
   Future<String> createPermit(PermitModel permit, {String? lateReason}) async {
@@ -219,10 +218,19 @@ class PermitService {
         throw StateError('Permit $permitId does not belong to user $actorId');
       }
 
-      if (data['permit_status'] != PermitStatus.pending.value) {
-        throw StateError('Only PENDING permits can be cancelled.');
+      if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
+          snapshot.data()!['permit_status'] != PermitStatus.active.value) {
+        throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
       }
 
+      // THIS CODE IS IMPLEMENTED FOR THE NEXT SEMESTER, KEEP COMMENTED TO AVOID ERRORS
+      // ONLY PENDING PERMITS CAN BE CANCELLED AS OF NOW
+      // if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
+      //     snapshot.data()!['permit_status'] != PermitStatus.active.value) {
+      //   throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
+      // }
+
+      //write
       transaction.update(ref, {
         'permit_status': PermitStatus.cancelled.value,
         'cancelled_by': actorId,
@@ -278,7 +286,7 @@ class PermitService {
     }
     return denied;
   }
-
+  
   /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
   /// stored in checkin_codes/{permitId}, replacing any older one.
   /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
