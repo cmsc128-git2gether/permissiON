@@ -307,14 +307,18 @@ Future<void> _next() async {
         Text(subtitle, style: TextStyle(color: AppColors.ink.withValues(alpha: 0.55))),
       ]);
 
-  /// Rounded outlined field, as in Figma.
   InputDecoration _decoration({String? hint, String? helper, String? error, Widget? suffix}) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: AppColors.ink),
+      borderSide: const BorderSide(color: AppColors.action, width: 1.5),
     );
     return InputDecoration(
       hintText: hint,
+      hintStyle: TextStyle(
+        color: Colors.grey.shade400,
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      ),
       helperText: helper,
       errorText: error,
       suffixIcon: suffix,
@@ -324,7 +328,7 @@ Future<void> _next() async {
       border: border,
       enabledBorder: border,
       focusedBorder: border.copyWith(
-        borderSide: const BorderSide(color: AppColors.ink, width: 2),
+        borderSide: const BorderSide(color: AppColors.action, width: 2),
       ),
     );
   }
@@ -410,7 +414,11 @@ Future<void> _next() async {
     );
   }
 
-  TextStyle get _hint => TextStyle(color: Theme.of(context).hintColor);
+  TextStyle get _hint => TextStyle(
+        color: Colors.grey.shade400,
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      );
 
   Widget _endDateField() {
     final start = _weekendStart;

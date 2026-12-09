@@ -174,7 +174,7 @@ class _PermitCardState extends State<PermitCard> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.lg),
                     child: SizedBox(
-                      width: 155,
+                      width: double.infinity,
                       child: ElevatedButton(
                         onPressed: widget.onAction,
                         style: ElevatedButton.styleFrom(
