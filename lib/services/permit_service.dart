@@ -246,16 +246,20 @@ class PermitService {
         throw StateError('Permit $permitId does not belong to user $actorId');
       }
 
-      if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
-          snapshot.data()!['permit_status'] != PermitStatus.active.value) {
-        throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
-      }
-
-      //write
-      transaction.update(ref, {'permit_status': PermitStatus.cancelled.value});
       if (data['permit_status'] != PermitStatus.pending.value) {
         throw StateError('Only PENDING permits can be cancelled.');
       }
+
+      // THIS CODE IS IMPLEMENTED FOR THE NEXT SEMESTER, KEEP COMMENTED TO AVOID ERRORS
+      // ONLY PENDING PERMITS CAN BE CANCELLED AS OF NOW
+      // if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
+      //     snapshot.data()!['permit_status'] != PermitStatus.active.value) {
+      //   throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
+      // }
+
+      //write
+      transaction.update(ref, {'permit_status': PermitStatus.cancelled.value});
+      
 
       transaction.update(ref, {
         'permit_status': PermitStatus.cancelled.value,
