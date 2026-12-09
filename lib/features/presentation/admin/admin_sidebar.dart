@@ -40,7 +40,13 @@ class AdminSidebar extends StatelessWidget {
                 onTap: () => context.go('/admin/permit-logs'),
               ),
               const _SidebarItem(label: 'Delinquency Tracker', enabled: false),
-              const _SidebarItem(label: 'Room Check', enabled: false),
+              
+              _SidebarItem(
+                label: 'Room Check',
+                selected: currentPath.startsWith('/admin/room-check'),
+                onTap: () => context.go('/admin/room-check'),
+              ),
+              
               const Spacer(),
               Text(
                 'Signed in as $email',

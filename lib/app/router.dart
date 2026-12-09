@@ -12,6 +12,7 @@ import 'package:permission_app/features/presentation/admin/admin_permit_logs_scr
 // Only the student routes are needed. `show` also avoids a name clash,
 // since app_router.dart has its own createRouter.
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
+import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
 
 // File imports
 import '../features/presentation/auth_notifier.dart';
@@ -22,7 +23,6 @@ import '../features/presentation/login_screen.dart';
 import '../features/presentation/admin/admin_permit_history_screen.dart';
 import '../features/presentation/admin/admin_shell.dart';
 import '../features/authentication/data/auth_repository.dart';
-
 
 // Decides where a user should be, given auth status and current location.
 // Kept as a pure function so it can be unit tested without Firebase.
@@ -118,7 +118,8 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
                 emergencyContactPerson: req.contactPerson,
                 emergencyContactNum: req.contactNumber,
                 expectedTimeIn: req.expectedReturnUtc,
-                createdAt: DateTime.now(), // overwritten by the server timestamp
+                createdAt:
+                    DateTime.now(), // overwritten by the server timestamp
                 isLateFiling: lateReason != null,
                 lateFilingReason: lateReason,
               ),
@@ -150,6 +151,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
           GoRoute(
             path: '/admin',
             builder: (context, _) => const PermitLogsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/room-check',
+            builder: (_, _) => const RoomCheckPage(),
           ),
         ],
       ),
