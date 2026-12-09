@@ -97,15 +97,17 @@ enum QrStatus {
 
 // violation types
 enum ViolationType {
-    noFiledPermit('NO FILED PERMIT'),
-    lateCheckIn('LATE CHECK IN');
+    noFiledPermit('NO_FILED_PERMIT'),
+    lateCheckIn('LATE_CHECK_IN'),
+    overdue('OVERDUE'),
+    lateFiling('LATE_FILING');
 
     // constructor storing the string passed to value
     const ViolationType(this.value);
     final String value; // to firestore
 
     // returns the matching enum case
-    // db is the string read from the database ('LATE CHECK IN', 'NO FILED PERMIT')
+    // db is the string read from the database ('LATE_CHECK_IN', 'NO_FILED_PERMIT')
     // fromString is not nullable
     static ViolationType fromString(String db) => values.firstWhere(
         // test of args matching enums with string literals
@@ -114,20 +116,4 @@ enum ViolationType {
         orElse: () => throw ArgumentError('Invalid Violation Type: "$db"'),
     );
 
-}
-
-
-// delinquency reason
-enum DelinquencyReason {
-  lateReturn('LATE_RETURN'),
-  overdue('OVERDUE'),
-  lateFiling('LATE_FILING');
-
-  const DelinquencyReason(this.value);
-  final String value; // to firestore
-
-  static DelinquencyReason fromString(String db) => values.firstWhere(
-        (e) => e.value == db,
-        orElse: () => throw ArgumentError('Invalid Delinquency Reason: "$db"'),
-      );
 }

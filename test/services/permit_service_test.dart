@@ -741,4 +741,84 @@ void main() {
       );
     });
   });
+  group('PermitService - expireStalePending', () {
+    // now = 12:00 UTC Dec 1 = 8:00 PM Manila Dec 1.
+    // manilaDayStart(now) = 12:00 AM Manila Dec 1 = 16:00 UTC Nov 30.
+    final now = DateTime.utc(2026, 12, 1, 12);
+    final cutoff = DateTime.utc(2026, 11, 30, 16);
+    final before = cutoff.subtract(const Duration(hours: 1));
+
+    Future<void> seedAt(String id, PermitStatus status, DateTime createdAt) =>
+        db.collection('permits').doc(id).set({
+          ...createMockPermit(id: id, userId: 'u1', status: status).toFirestore(),
+          'created_at': Timestamp.fromDate(createdAt),
+        });
+
+    Future<Map<String, dynamic>> load(String id) async =>
+        (await db.collection('permits').doc(id).get()).data()!;
+
+    Future<int> run() =>
+        withClock(Clock.fixed(now), () => permitService.expireStalePending());
+
+    test('denies PENDING permits created before the cutoff only', () async {
+      await seedAt('old', PermitStatus.pending, before);
+      await seedAt('atCutoff', PermitStatus.pending, cutoff);
+      await seedAt('after', PermitStatus.pending, now);
+
+      expect(await run(), 1);
+      expect((await load('old'))['permit_status'], 'DENIED');
+      expect((await load('atCutoff'))['permit_status'], 'PENDING');
+      expect((await load('after'))['permit_status'], 'PENDING');
+    });
+
+    test('leaves non-PENDING permits untouched', () async {
+      for (final status in PermitStatus.values
+          .where((s) => s != PermitStatus.pending)) {
+        await seedAt(status.value, status, before);
+      }
+
+      expect(await run(), 0);
+      for (final status in PermitStatus.values
+          .where((s) => s != PermitStatus.pending)) {
+        expect((await load(status.value))['permit_status'], status.value);
+      }
+    });
+
+    test('writes the reason and approved_by system', () async {
+      await seedAt('old', PermitStatus.pending, before);
+
+      await run();
+
+      final data = await load('old');
+      expect(data['permit_status'], 'DENIED');
+      expect(data['disapproval_reason'], 'Not reviewed before 12:00 AM');
+      expect(data['approved_by'], 'system');
+    });
+
+    test('returns 0 when nothing qualifies', () async {
+      await seedAt('after', PermitStatus.pending, now);
+
+      expect(await run(), 0);
+    });
+
+    test('denies and counts more than one batch (501 permits)', () async {
+      for (var i = 0; i < 501; i++) {
+        await seedAt('p$i', PermitStatus.pending, before);
+      }
+
+      expect(await run(), 501);
+      final stillPending = await db
+          .collection('permits')
+          .where('permit_status', isEqualTo: 'PENDING')
+          .get();
+      expect(stillPending.docs, isEmpty);
+    });
+
+    test('a second run returns 0', () async {
+      await seedAt('old', PermitStatus.pending, before);
+
+      expect(await run(), 1);
+      expect(await run(), 0);
+    });
+  });
 }

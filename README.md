@@ -105,6 +105,7 @@ permits/{permit_id}
 	created_at: TIMESTAMP
 
 checkin_codes/{permit_id}
+	permit_id
 	code: 6-digit string
 	generated_by: admin_id
 	expires_at: TIMESTAMP (clock.now() + 5 minutes)
@@ -130,7 +131,7 @@ delinquency_logs/{delinquency_id}
 - Lower wings and ANNEX_GIRLS use floor 1; upper wings use floor 2. 
 - Legacy profiles without wing remain unassigned until backfilled with verified assignments. 
 - Room check sorts by numeric room, wing, then surname and excludes PENDING, DENIED, and CANCELLED permits.
-
+- Auto-deny, expireStalePending() runs on an admin's device, and denies PENDING permits created before today's Manila midnight (UTC+8). It changes only permit_status, approved_by and disapproval_reason. 
 
 ### Summary of Rules and Flow
 

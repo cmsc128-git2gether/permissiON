@@ -86,6 +86,19 @@ service cloud.firestore {
     // the explanation is written here. The admin's all-permits list orders by
     // created_at alone, which Firestore indexes automatically.
     match /permits/{permitId} {
+      //System auto-deny, where an admin's device runs expireStalePending(),
+      //which denies PENDING permits created before today's Manila midnight. 
+      allow update: if isAdmin()
+        && resource.data.permit_status == 'PENDING'
+        && request.resource.data.permit_status == 'DENIED'
+        && request.resource.data.approved_by == 'system'
+        && request.resource.data.disapproval_reason == 'Not reviewed before 12:00 AM'
+        && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['permit_status', 'approved_by', 'disapproval_reason'])
+        && resource.data.created_at.toMillis() <
+                request.time.toMillis() - ((request.time.toMillis() + 28800000) % 86400000);
+
+
       // allows dormer to create a pending permit
       allow create: if isAuthenticated() 
         && isEndUser()

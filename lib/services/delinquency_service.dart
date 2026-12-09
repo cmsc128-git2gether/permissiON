@@ -12,20 +12,25 @@ class DelinquencyService {
 
   /// Admin: every log, newest first.
   Stream<List<DelinquencyLogModel>> listenToDelinquencies() {
-    // TODO(BE-3)
-    return Stream.value(const []);
+    return DelinquencyLogModel.collectionOf(_db)
+      .orderBy('created_at', descending: true)
+      .snapshots()
+      .map((s) => s.docs.map((d) => d.data()).toList());
   }
 
   /// One student's logs, newest first. Needs index user_id + created_at.
   Stream<List<DelinquencyLogModel>> listenToUserDelinquencies(String userId) {
-    // TODO(BE-3)
-    return Stream.value(const []);
+    return DelinquencyLogModel.collectionOf(_db)
+      .where('user_id', isEqualTo: userId)
+      .orderBy('created_at', descending: true)
+      .snapshots()
+      .map((s) => s.docs.map((d) => d.data()).toList());
   }
 
   /// Overdue permit. Throws StateError if the permit is missing or not OVERDUE.
   /// Idempotent: doc id '${permitId}_overdue'.
   Future<void> flagOverdue(String permitId) async {
-    await flagPermit(permitId, DelinquencyReason.overdue);
+    await flagPermit(permitId, ViolationType.overdue);
   }
 
   /// NO FILED PERMIT, from a "No" on a no-permit Room Check row.
@@ -35,7 +40,7 @@ class DelinquencyService {
     final key = day.toUtc().add(const Duration(hours: 8))
         .toIso8601String().substring(0, 10);
     final mark = _db.collection('room_checks').doc('${key}_$userId');
-    final log = _db.collection('delinquency_logs').doc('${userId}_${key}_nopermit');
+    final log = _db.collection('delinquency_logs').doc('${userId}_${key}_no_filed_permit');
     final cutoff = DateTime.parse('${key}T00:00:00+08:00')
         .add(const Duration(days: 1));
     // Re-read the latest attendance mark before creating an idempotent log.
@@ -59,43 +64,91 @@ class DelinquencyService {
   /// ones to OVERDUE, and flags each. Returns how many logs it created.
   /// Called by the admin dashboard on load.
   Future<int> sweep() async {
-    return sweepOverdue(clock.now());
+    final now = clock.now();
+    final permits = _db.collection('permits');
+    var created = 0;
+    // The active permits past the expected return sets it overdue and flags it. 
+    final active = await permits
+        .where('permit_status', isEqualTo: PermitStatus.active.value)
+        .get();
+    for (final doc in active.docs) {
+      created += await _db.runTransaction<int>((tx) async {
+        final snap = await tx.get(doc.reference);
+        if (!snap.exists) return 0;
+        final permit = PermitModel.fromFirestore(snap, null);
+        if (!permit.isOverdueAt(now)) return 0;
+        final log = _db.collection('delinquency_logs').doc('${doc.id}_late_check_in');
+        final existing = await tx.get(log);
+        tx.update(doc.reference, {'permit_status': PermitStatus.overdue.value});
+        if (existing.exists) return 0;
+        tx.set(log, DelinquencyLogModel(
+          id: log.id,
+          userId: permit.userId,
+          permitId: doc.id,
+          violationType: ViolationType.lateCheckIn,
+          violationDescription: 'Not returned by expected date/time of return',
+        ).toFirestore());
+        return 1;
+      });
+    }
+    // The completed permits that returned after the expected return time and have no log is also flagged. 
+    final completed = await permits
+        .where('permit_status', isEqualTo: PermitStatus.completed.value)
+        .get();
+    for (final doc in completed.docs) {
+      created += await _db.runTransaction<int>((tx) async {
+        final snap = await tx.get(doc.reference);
+        if (!snap.exists) return 0;
+        final permit = PermitModel.fromFirestore(snap, null);
+        if (!permit.isLate) return 0;
+        final log = _db.collection('delinquency_logs').doc('${doc.id}_late_check_in');
+        if ((await tx.get(log)).exists) return 0;
+        tx.set(log, DelinquencyLogModel(
+          id: log.id,
+          userId: permit.userId,
+          permitId: doc.id,
+          violationType: ViolationType.lateCheckIn,
+          violationDescription: 'Late Return',
+        ).toFirestore());
+        return 1;
+      });
+    }
+    return created;
   }
   /// Flag a permit once per reason. Existing logs are never overwritten.
-  Future<void> flagPermit(String permitId, DelinquencyReason reason) async {
+  Future<void> flagPermit(String permitId, ViolationType type) async {
     final ref = _db.collection('permits').doc(permitId);
 
-    // Use a transaction to ensure validation and log creation are performed atomically
     await _db.runTransaction((tx) async {
       final snap = await tx.get(ref);
-      if (!snap.exists) throw StateError('Permit $permitId does not exist'); //check if permit exists
+      if (!snap.exists) throw StateError('Permit $permitId does not exist');
       final permit = PermitModel.fromFirestore(snap, null);
-      final valid = switch (reason) {
-        DelinquencyReason.overdue => permit.permitStatus == PermitStatus.overdue, // permit marked OVERDUE
-        DelinquencyReason.lateReturn => permit.permitStatus == PermitStatus.completed && permit.isLate, // permit completed and late
-        DelinquencyReason.lateFiling => permit.isLateFiling, // permit filed late
-      };
-      if (!valid) throw StateError('Permit does not qualify for ${reason.value}'); //check if permit qualifies for the reason
-      final log = _logRef(permitId, reason);
+      final valid = switch (type) {
+        ViolationType.overdue => permit.permitStatus == PermitStatus.overdue,
+        ViolationType.lateFiling => permit.isLateFiling,
+        _ => throw ArgumentError('${type.value} is not a permit violation'),
+     };
+      if (!valid) throw StateError('Permit does not qualify for ${type.value}');
+      final log = _logRef(permitId, type);
       if (!(await tx.get(log)).exists) {
-        tx.set(log, _logData(permit, reason));
+        tx.set(log, _logData(permit, type));
       }
     });
   }
 
   /// Returns the Firestore reference for a delinquency log.
-  DocumentReference<Map<String, dynamic>> _logRef(String id, DelinquencyReason reason) =>
-      _db.collection('delinquency_logs').doc('${id}_${reason.name}');
+  DocumentReference<Map<String, dynamic>> _logRef(String id, ViolationType type) =>
+    _db.collection('delinquency_logs').doc('${id}_${type.name}');
 
   /// Constructs the delinquency log data to be stored in Firestore.
-  Map<String, dynamic> _logData(PermitModel permit, DelinquencyReason reason) =>
+  Map<String, dynamic> _logData(PermitModel permit, ViolationType type) =>
       DelinquencyLogModel(
-        id: _logRef(permit.id, reason).id,
+        id: _logRef(permit.id, type).id,
         userId: permit.userId,
         permitId: permit.id,
-        violationType: ViolationType.lateCheckIn,
-        violationDescription: reason.value,
-      ).toFirestore()..['delinquency_reason'] = reason.value;
+        violationType: type,
+        violationDescription: type.value,
+      ).toFirestore();
 
   /// Recent means the preceding 24 hours by actual return time.
   Future<int> sweepOverdue(DateTime now, {Duration recent = const Duration(days: 1)}) async {
@@ -111,10 +164,10 @@ class DelinquencyService {
         if (!snap.exists) return false;
         final permit = PermitModel.fromFirestore(snap, null);
         if (!permit.isOverdueAt(now)) return false;
-        final log = _logRef(doc.id, DelinquencyReason.overdue);
+        final log = _logRef(doc.id, ViolationType.overdue);
         final existing = await tx.get(log);
         tx.update(doc.reference, {'permit_status': PermitStatus.overdue.value});
-        if (!existing.exists) tx.set(log, _logData(permit, DelinquencyReason.overdue));
+        if (!existing.exists) tx.set(log, _logData(permit, ViolationType.overdue));
         return true;
       });
       if (changed) count++;
@@ -126,15 +179,45 @@ class DelinquencyService {
       final permit = PermitModel.fromFirestore(doc, null);
       final at = permit.actualTimeIn;
       if (permit.isLate && at != null && !at.isBefore(now.subtract(recent)) && !at.isAfter(now)) {
-        await flagPermit(doc.id, DelinquencyReason.lateReturn);
+        await flagLateCheckIn(doc.id);
       }
     }
 
     // Find all permits that were filed late and flag them.
     final late = await permits.where('is_late_filing', isEqualTo: true).get();
     for (final doc in late.docs) {
-      await flagPermit(doc.id, DelinquencyReason.lateFiling);
+      await flagPermit(doc.id, ViolationType.lateFiling);
     }
     return count;
+  }
+  /// Late check-in: still out past the curfew, or returned after it.
+  /// Throws StateError if the permit is missing, has no curfew, or is not late.
+  /// Idempotent: doc id '${permitId}_late_check_in'. reported_by is null.
+  Future<void> flagLateCheckIn(String permitId) async {
+    final ref = _db.collection('permits').doc(permitId);
+    final log = _db.collection('delinquency_logs').doc('${permitId}_late_check_in');
+
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (!snap.exists) throw StateError('Permit $permitId does not exist');
+      if (snap.data()?['expected_time_in'] == null) {
+        throw StateError('Permit $permitId has no curfew');
+      }
+      final permit = PermitModel.fromFirestore(snap, null);
+
+      final stillOut = permit.isOverdueAt(clock.now());
+      if (!stillOut && !permit.isLate) {
+        throw StateError('Permit $permitId is not late');
+      }
+
+      if ((await tx.get(log)).exists) return;
+      tx.set(log, DelinquencyLogModel(
+        id: log.id,
+        userId: permit.userId,
+        permitId: permitId,
+        violationType: ViolationType.lateCheckIn,
+        violationDescription: stillOut ? 'Not returned by expected date/time of return' : 'Late Return',
+      ).toFirestore());
+    });
   }
 }
