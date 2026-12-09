@@ -45,7 +45,7 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final headingColor = AppTheme.sectionHeading.color ?? AppColors.ink;
+    // final headingColor = AppTheme.sectionHeading.color ?? AppColors.ink;
 
     return StreamBuilder<List<PermitModel>>(
       stream: _permits,
@@ -107,16 +107,6 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
                   'Permit History',
                   style: titleStyle?.copyWith(
                     fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(
-                        offset: const Offset(0.5, 0),
-                        color: titleStyle.color ?? AppColors.ink,
-                      ),
-                      Shadow(
-                        offset: const Offset(-0.5, 0),
-                        color: titleStyle.color ?? AppColors.ink,
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -142,16 +132,6 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
                       style: AppTheme.sectionHeading.copyWith(
                         fontSize: 20,
                         fontWeight: FontWeight.w500,
-                        shadows: [
-                          Shadow(
-                            offset: const Offset(0.5, 0),
-                            color: headingColor,
-                          ),
-                          Shadow(
-                            offset: const Offset(-0.5, 0),
-                            color: headingColor,
-                          ),
-                        ],
                       ),
                     ),
                   ),

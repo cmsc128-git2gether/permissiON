@@ -23,15 +23,21 @@ class AppRoutes {
 List<RouteBase> studentRoutes(
   GlobalKey<NavigatorState> rootKey, {
   required Future<bool> Function() hasPending,
+  required String Function() displayName,
+  Stream<String>? displayNameStream,
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
   WidgetBuilder? historyBuilder,
+  WidgetBuilder? profileBuilder,
 }) {
   return [
-    /// Order must match the order of `BottomTab.values`.
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) =>
-          AppShell(navigationShell: shell, hasPending: hasPending),
+      builder: (context, state, shell) => AppShell(
+        navigationShell: shell,
+        hasPending: hasPending,
+        displayName: displayName,
+        displayNameStream: displayNameStream,
+      ),
       branches: [
         StatefulShellBranch(routes: [
           GoRoute(
@@ -65,8 +71,12 @@ List<RouteBase> studentRoutes(
         StatefulShellBranch(routes: [
           GoRoute(
             path: AppRoutes.profile,
-            builder: (_, _) => const PlaceholderScreen(
-                key: Key('profile-screen'), title: 'Profile', showAppBar: true),
+            builder: (context, _) =>
+                profileBuilder?.call(context) ??
+                const PlaceholderScreen(
+                    key: Key('profile-screen'),
+                    title: 'Profile',
+                    showAppBar: true),
           ),
         ]),
       ],
@@ -90,9 +100,11 @@ List<RouteBase> studentRoutes(
 GoRouter createRouter({
   required Future<bool> Function() hasPending,
   String initialLocation = AppRoutes.home,
+  String displayName = 'Dormer',
   WidgetBuilder? homeBuilder,
   WidgetBuilder? newPermitBuilder,
   WidgetBuilder? historyBuilder,
+  WidgetBuilder? profileBuilder,
 }) {
   final rootKey = GlobalKey<NavigatorState>();
 
@@ -102,9 +114,11 @@ GoRouter createRouter({
     routes: studentRoutes(
       rootKey,
       hasPending: hasPending,
+      displayName: () => displayName,
       homeBuilder: homeBuilder,
       newPermitBuilder: newPermitBuilder,
       historyBuilder: historyBuilder,
+      profileBuilder: profileBuilder,
     ),
   );
 }

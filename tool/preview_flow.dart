@@ -181,7 +181,7 @@ class _ControlPanelState extends State<_ControlPanel> {
 
   @override
   Widget build(BuildContext context) => Positioned(
-        top: 0,
+        bottom: 96,
         right: 8,
         child: SafeArea(
           child: Material(

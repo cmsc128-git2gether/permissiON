@@ -91,6 +91,8 @@ class PermitModel {
       permitStatus == PermitStatus.pending &&
       createdAt.isBefore(DateTime(now.year, now.month, now.day));
 
+  PermitStatus effectiveStatusAt(DateTime now) =>
+    isOverdueAt(now) ? PermitStatus.overdue : permitStatus;
   /// ACTIVE or OVERDUE, and not yet timed in.
   bool get needsCheckIn => 
       (permitStatus == PermitStatus.active ||
