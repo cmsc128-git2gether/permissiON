@@ -236,6 +236,7 @@ class PermitService {
     return _db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
 
+      //failure/guard messages
       if (!snapshot.exists) {
         throw StateError('Permit $permitId does not exist');
       }
@@ -245,6 +246,13 @@ class PermitService {
         throw StateError('Permit $permitId does not belong to user $actorId');
       }
 
+      if (snapshot.data()!['permit_status'] != PermitStatus.pending.value &&
+          snapshot.data()!['permit_status'] != PermitStatus.active.value) {
+        throw StateError('Only PENDING or ACTIVE permits can be cancelled.');
+      }
+
+      //write
+      transaction.update(ref, {'permit_status': PermitStatus.cancelled.value});
       if (data['permit_status'] != PermitStatus.pending.value) {
         throw StateError('Only PENDING permits can be cancelled.');
       }
@@ -309,6 +317,31 @@ class PermitService {
     return denied;
   }
 
+  /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
+  /// stored in checkin_codes/{permitId}, replacing any older one.
+  /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
+  Future<String> generateCheckinCode(String adminId, String permitId) async {
+    final code = Random.secure().nextInt(1000000).toString().padLeft(6, '0');
+    await _db.runTransaction((tx) async {
+      final permit = await tx.get(_permits.doc(permitId));
+      final data = permit.data();
+      if (data == null ||
+          (data['permit_status'] != PermitStatus.active.value &&
+              data['permit_status'] != PermitStatus.overdue.value) ||
+          data['actual_time_in'] != null) {
+        throw StateError('Permit is not eligible for check-in');
+      }
+      tx.set(_db.collection('checkin_codes').doc(permitId), {
+        'code': code,
+        'generated_by': adminId,
+        'expires_at': Timestamp.fromDate(
+          clock.now().add(const Duration(minutes: 5)),
+        ),
+        'code_status': null,
+        'checkin_at': null,
+        'checkin_by': null,
+      });
+    });
 /// Admin generates a 6-digit code (injected Random.secure), valid 5 minutes,
 /// stored in checkin_codes/{permitId}, replacing any older one.
 /// StateError if the permit is missing, not ACTIVE or OVERDUE, or timed in.
