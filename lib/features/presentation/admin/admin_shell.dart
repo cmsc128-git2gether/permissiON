@@ -27,7 +27,10 @@ class AdminShell extends StatelessWidget {
             onLogout: onLogout,
             currentPath: currentPath,
           );
-          final content = ColoredBox(color: AppColors.pageBg, child: child);
+          final content = ColoredBox(
+            color: const Color(0xFFFDFBFC),
+            child: child,
+          );
 
           if (Breakpoints.isWide(context)) {
             return Scaffold(

@@ -7,6 +7,8 @@ import 'room_check_controller.dart';
 const _green = Color(0xFF2E7D32);
 const _red = Color(0xFFB00020);
 const _rose = Color(0xFFA8486A);
+const _fieldGray = Color(0xFF9A9A9A);
+const _hintGray = Color(0xFF6B616B);
 
 class RoomCheckScreen extends StatelessWidget {
   const RoomCheckScreen({super.key, required this.controller});
@@ -58,42 +60,42 @@ class RoomCheckScreen extends StatelessWidget {
     c.setPresent(r, false);
   }
 
-  Future<void> _markAllOut(BuildContext context) async {
-    final rows = controller.unansweredVisible;
-    if (rows.isEmpty) return;
-    final residents = rows.length;
-    final delinq = rows.where((r) => !r.hasPermit).length;
-    final withPermit = residents - delinq;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => _ConfirmDialog(
-        title:
-            'Mark $residents unanswered '
-            '${residents == 1 ? 'resident' : 'residents'} as out?',
-        body: [
-          TextSpan(
-            text: delinq == 0
-                ? 'This will not record any delinquencies.'
-                : 'This will record $delinq ${delinq == 1 ? 'delinquency' : 'delinquencies'}',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          if (delinq > 0)
-            TextSpan(
-              text:
-                  ' (${delinq == 1 ? 'the row' : 'the rows'} with no filed permit). ',
-            ),
-          if (delinq > 0 && withPermit > 0)
-            TextSpan(
-              text:
-                  'The other $withPermit have permits and are only marked out. ',
-            ),
-          const TextSpan(text: ' Rows already answered will not change.'),
-        ],
-        confirmLabel: 'Mark $residents as out',
-      ),
-    );
-    if (ok == true) controller.markAllUnanswered(false);
-  }
+  // Future<void> _markAllOut(BuildContext context) async {
+  //   final rows = controller.unansweredVisible;
+  //   if (rows.isEmpty) return;
+  //   final residents = rows.length;
+  //   final delinq = rows.where((r) => !r.hasPermit).length;
+  //   final withPermit = residents - delinq;
+  //   final ok = await showDialog<bool>(
+  //     context: context,
+  //     builder: (ctx) => _ConfirmDialog(
+  //       title:
+  //           'Mark $residents unanswered '
+  //           '${residents == 1 ? 'resident' : 'residents'} as out?',
+  //       body: [
+  //         TextSpan(
+  //           text: delinq == 0
+  //               ? 'This will not record any delinquencies.'
+  //               : 'This will record $delinq ${delinq == 1 ? 'delinquency' : 'delinquencies'}',
+  //           style: const TextStyle(fontWeight: FontWeight.bold),
+  //         ),
+  //         if (delinq > 0)
+  //           TextSpan(
+  //             text:
+  //                 ' (${delinq == 1 ? 'the row' : 'the rows'} with no filed permit). ',
+  //           ),
+  //         if (delinq > 0 && withPermit > 0)
+  //           TextSpan(
+  //             text:
+  //                 'The other $withPermit have permits and are only marked out. ',
+  //           ),
+  //         const TextSpan(text: ' Rows already answered will not change.'),
+  //       ],
+  //       confirmLabel: 'Mark $residents as out',
+  //     ),
+  //   );
+  //   if (ok == true) controller.markAllUnanswered(false);
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -169,75 +171,141 @@ class RoomCheckScreen extends StatelessWidget {
     ],
   );
 
+  static OutlineInputBorder _filterBorder(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   Widget _filters(RoomCheckController c) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: Colors.grey.shade700),
-    );
     return Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.end,
       children: [
-        SizedBox(
-          width: 240,
-          child: TextField(
-            onChanged: c.setQuery,
-            decoration: InputDecoration(
-              hintText: 'Search name or room',
-              isDense: true,
-              border: border,
-              enabledBorder: border,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
+        // 1. Search bar matching PermitFilterRow (260 x 44)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Search by name or room',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: 320,
+              height: 44,
+              child: TextField(
+                onChanged: c.setQuery,
+                style: const TextStyle(fontSize: 15),
+                decoration: InputDecoration(
+                  hintText: 'Type a name or room number to search..',
+                  hintStyle: const TextStyle(
+                    color: _hintGray,
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                  ),
+                  suffixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  border: _filterBorder(_fieldGray, 1),
+                  enabledBorder: _filterBorder(_fieldGray, 1),
+                  focusedBorder: _filterBorder(_rose, 2),
+                ),
               ),
             ),
-          ),
+          ],
         ),
-        Container(
-          height: 44,
-          width: 170,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade700),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<int?>(
-              value: c.floor,
-              isExpanded: true,
-              items: [
-                const DropdownMenuItem<int?>(
-                  value: null,
-                  child: Text('All floors'),
+
+        // Floor dropdown
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Floor', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Container(
+              height: 44,
+              width: 170,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: _fieldGray, width: 1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<int?>(
+                  value: c.floor,
+                  isExpanded: true,
+                  dropdownColor: Colors.white,
+                  style: const TextStyle(fontSize: 15, color: Colors.black87),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('All floors'),
+                    ),
+                    for (final f in c.floors)
+                      DropdownMenuItem<int?>(value: f, child: Text('Floor $f')),
+                  ],
+                  onChanged: c.setFloor,
                 ),
-                for (final f in c.floors)
-                  DropdownMenuItem<int?>(value: f, child: Text('Floor $f')),
-              ],
-              onChanged: c.setFloor,
-            ),
-          ),
-        ),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(
-            selectedBackgroundColor: _rose,
-            selectedForegroundColor: Colors.white,
-            side: BorderSide(color: Colors.grey.shade700),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          segments: [
-            ButtonSegment(value: false, label: Text('All (${c.total})')),
-            ButtonSegment(
-              value: true,
-              label: Text('Unanswered (${c.unanswered.length})'),
+              ),
             ),
           ],
-          selected: {c.onlyUnanswered},
-          onSelectionChanged: (s) => c.setOnlyUnanswered(s.first),
+        ),
+
+        // Segmented filter
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Status', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                backgroundColor: Colors.white,
+                selectedBackgroundColor: _rose,
+                selectedForegroundColor: Colors.white,
+                foregroundColor: Colors.black87,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 0,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                side: const BorderSide(color: _fieldGray, width: 1),
+                textStyle: const TextStyle(fontSize: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: SizedBox(
+                    height: 44,
+                    child: Center(child: Text('All (${c.total})')),
+                  ),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: SizedBox(
+                    height: 44,
+                    child: Center(
+                      child: Text('Unanswered (${c.unanswered.length})'),
+                    ),
+                  ),
+                ),
+              ],
+              selected: {c.onlyUnanswered},
+              onSelectionChanged: (s) => c.setOnlyUnanswered(s.first),
+            ),
+          ],
         ),
       ],
     );
@@ -316,21 +384,8 @@ class RoomCheckScreen extends StatelessWidget {
     );
   }
 
-  Widget _answerHeader(BuildContext context, RoomCheckController c) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const Text('PERSON IS IN?'),
-      if (!c.locked)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _LinkButton('Mark all in', () => c.markAllUnanswered(true)),
-            const SizedBox(width: 8),
-            _LinkButton('Mark all out', () => _markAllOut(context)),
-          ],
-        ),
-    ],
-  );
+  Widget _answerHeader(BuildContext context, RoomCheckController c) =>
+      const Text('PERSON IS IN?');
 
   Widget _answerCell(
     BuildContext context,
