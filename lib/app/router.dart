@@ -22,11 +22,11 @@ import 'package:permission_app/features/presentation/login_screen.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
-// import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
+import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
 import 'package:permission_app/features/presentation/dormer/mobile_login.dart';
 
 // File imports
-// import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
+import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
 
@@ -202,6 +202,10 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
           GoRoute(
             path: '/admin/permit-logs',
             builder: (_, _) => const PermitLogsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/room-check',
+            builder: (_, _) => const RoomCheckScreen(), // use your real class name
           ),
           GoRoute(
             path: '/admin',

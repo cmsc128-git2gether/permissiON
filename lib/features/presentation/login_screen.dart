@@ -64,25 +64,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (error == null) widget.onSuccess?.call();
   }
 
-  // TODO: replace with the real forgot password / first-time password setup.
-  void _forgotPassword() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Forgot password?'),
-        content: const Text(
-          'Password reset is not available yet. Please contact your system administrator.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   // UI
   @override
   Widget build(BuildContext context) {
@@ -252,33 +233,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       )
                     : const Text('Sign in'),
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // "Keep me signed in" is hidden until it is wired to persistence.
-            Center(
-              child: TextButton(
-                onPressed: _forgotPassword,
-                style:
-                    TextButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ).copyWith(
-                      foregroundColor: WidgetStateProperty.resolveWith(
-                        (s) =>
-                            s.contains(WidgetState.hovered) ||
-                                s.contains(WidgetState.focused)
-                            ? authRoseDark
-                            : authRose,
-                      ),
-                    ),
-                child: const Text('Forgot password?'),
               ),
             ),
           ],
