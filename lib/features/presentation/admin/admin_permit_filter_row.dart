@@ -7,6 +7,16 @@ const _fieldWidth = 320.0;
 const _fieldGray = Color(0xFF9A9A9A);
 const _hintGray = Color(0xFF6B616B);
 
+final _linkStyle = TextButton.styleFrom(
+  foregroundColor: authRose,
+  minimumSize: const Size(0, 44),
+  textStyle: const TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    decoration: TextDecoration.underline,
+  ),
+);
+
 class PermitFilterRow extends StatelessWidget {
   const PermitFilterRow({
     super.key,
@@ -182,26 +192,70 @@ class _MultiSelectFilterState<T> extends State<MultiSelectFilter<T>> {
             ),
           ),
         ),
-        menuChildren: widget.options
-            .map(
-              (o) => CheckboxMenuButton(
-                closeOnActivate: false,
-                value: widget.selected.contains(o),
-                style: const ButtonStyle(
-                  minimumSize: WidgetStatePropertyAll(Size(_fieldWidth, 44)),
-                ),
-                onChanged: (v) {
-                  final next = {...widget.selected};
-                  v == true ? next.add(o) : next.remove(o);
-                  widget.onChanged(next);
-                },
-                child: Text(
-                  widget.labelOf(o),
-                  style: const TextStyle(fontSize: 15),
-                ),
+        menuChildren: [
+          CheckboxMenuButton(
+            closeOnActivate: false,
+            tristate: true,
+            value: widget.selected.length == widget.options.length
+                ? true
+                : (widget.selected.isEmpty ? false : null),
+            style: const ButtonStyle(
+              minimumSize: WidgetStatePropertyAll(Size(_fieldWidth, 44)),
+            ),
+            onChanged: (_) {
+              final allSelected =
+                  widget.selected.length == widget.options.length;
+              widget.onChanged(allSelected ? <T>{} : widget.options.toSet());
+            },
+            trailingIcon: TextButton(
+              onPressed: widget.selected.isEmpty
+                  ? null
+                  : () => widget.onChanged(<T>{}),
+              style: _linkStyle.copyWith(
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-            )
-            .toList(),
+              child: const Text('Clear filters'),
+            ),
+            child: const Text(
+              'Select all',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ),
+          const Divider(height: 1, color: Color(0xFFE5E7EB)),
+
+          ...widget.options.map((o) {
+            final dotColor = widget.colorOf?.call(o);
+            return CheckboxMenuButton(
+              closeOnActivate: false,
+              value: widget.selected.contains(o),
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size(_fieldWidth, 44)),
+              ),
+              onChanged: (v) {
+                final next = {...widget.selected};
+                v == true ? next.add(o) : next.remove(o);
+                widget.onChanged(next);
+              },
+              child: Row(
+                children: [
+                  if (dotColor != null) ...[
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(widget.labelOf(o), style: const TextStyle(fontSize: 15)),
+                ],
+              ),
+            );
+          }),
+        ],
 
         builder: (context, controller, _) => Semantics(
           button: true,

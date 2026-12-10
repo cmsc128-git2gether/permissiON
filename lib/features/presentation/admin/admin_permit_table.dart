@@ -6,7 +6,11 @@ import 'package:intl/intl.dart';
 import 'package:permission_app/features/presentation/widgets/info_icon.dart';
 
 const _rose = Color(0xFFA8486A);
-const _actionSize = Size(72, 28);
+const _actionWidth = 140.0; 
+const _actionSize = Size(_actionWidth, 44);
+const _buttonShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(6)),
+);
 
 String _label(Enum e) => e.name[0].toUpperCase() + e.name.substring(1);
 
@@ -17,6 +21,13 @@ class PermitTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sortedRows = [...rows]
+      ..sort((a, b) {
+        final aPending = a.permitStatus == PermitStatus.pending ? 0 : 1;
+        final bPending = b.permitStatus == PermitStatus.pending ? 0 : 1;
+        return aPending.compareTo(bPending);
+      });
+
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
         scrollDirection: Axis.horizontal, // narrow widths
@@ -33,7 +44,7 @@ class PermitTable extends StatelessWidget {
                 letterSpacing: 0.5,
               ),
               columnSpacing: 24,
-              columns: const [
+              columns: [
                 DataColumn(label: Text('NAME')),
                 DataColumn(label: Text('ROOM NO.')),
                 DataColumn(label: Text('TYPE')),
@@ -48,17 +59,20 @@ class PermitTable extends StatelessWidget {
                   ),
                 ),
                 DataColumn(
-                  label: Row(
-                    children: [
+                  label: SizedBox(
+                    width: _actionWidth,
+                    child: Row(
+                      children: [
                       Text('ACTION'),
                       InfoIcon(
                         'Review pending permits, check in active ones, or view the rest',
                       ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
-              rows: rows
+              rows: sortedRows
                   .map((p) => _permitRow(p, onOpen: () => onOpen?.call(p)))
                   .toList(),
             ),
@@ -106,29 +120,41 @@ DataRow _permitRow(PermitModel item, {required VoidCallback onOpen}) {
       DataCell(Text(item.destination)),
       DataCell(Text(item.purpose)),
       DataCell(StatusChip(item.permitStatus)),
-      DataCell(
-        (isReview || isCheckIn)
-            ? FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _rose,
-                  minimumSize: _actionSize,
-                  padding: EdgeInsets.zero,
-                  textStyle: const TextStyle(fontSize: 12),
+            DataCell(
+        SizedBox(
+          width: _actionWidth,
+          child: (isReview || isCheckIn)
+              ? FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _rose,
+                    minimumSize: _actionSize,
+                    maximumSize: _actionSize,
+                    padding: EdgeInsets.zero,
+                    shape: _buttonShape,
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: onOpen,
+                  child: Text(label),
+                )
+              : OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _rose,
+                    side: const BorderSide(color: _rose),
+                    minimumSize: _actionSize,
+                    maximumSize: _actionSize,
+                    padding: EdgeInsets.zero,
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: onOpen,
+                  child: Text(label),
                 ),
-                onPressed: onOpen,
-                child: Text(label),
-              )
-            : OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _rose,
-                  side: const BorderSide(color: _rose),
-                  minimumSize: _actionSize,
-                  padding: EdgeInsets.zero,
-                  textStyle: const TextStyle(fontSize: 12),
-                ),
-                onPressed: onOpen,
-                child: Text(label),
-              ),
+        ),
       ),
     ],
   );
