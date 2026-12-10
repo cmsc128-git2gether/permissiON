@@ -7,6 +7,8 @@ import 'delinquency_controller.dart';
 const _rose = Color(0xFFA8486A);
 const _rowTint = Color(0xFFFBE4E6);
 const _repeatRed = Color(0xFF9B1C2E);
+const _fieldGray = Color(0xFF9A9A9A); // <-- Add
+const _hintGray = Color(0xFF6B616B);
 
 class DelinquencyTrackerScreen extends StatefulWidget {
   const DelinquencyTrackerScreen({super.key, this.controller});
@@ -81,78 +83,136 @@ class _DelinquencyTrackerScreenState extends State<DelinquencyTrackerScreen> {
     );
   }
 
+  static OutlineInputBorder _filterBorder(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   Widget _filters(DelinquencyController c) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: Colors.grey.shade700),
-    );
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
           child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
-              SizedBox(
-                width: 260,
-                child: TextField(
-                  onChanged: c.setQuery,
-                  decoration: InputDecoration(
-                    hintText: 'Search name or room',
-                    isDense: true,
-                    border: border,
-                    enabledBorder: border,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
+              // 1. Search bar matching PermitFilterRow
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Search by name or room',
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                ),
-              ),
-              SegmentedButton<DelinquencyFilter>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: _rose,
-                  selectedForegroundColor: Colors.white,
-                  side: BorderSide(color: Colors.grey.shade700),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                segments: [
-                  ButtonSegment(
-                    value: DelinquencyFilter.all,
-                    label: Text('All (${c.countFor(DelinquencyFilter.all)})'),
-                  ),
-                  ButtonSegment(
-                    value: DelinquencyFilter.lateCheckIn,
-                    label: Text(
-                      'Late check in '
-                      '(${c.countFor(DelinquencyFilter.lateCheckIn)})',
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: DelinquencyFilter.noFiledPermit,
-                    label: Text(
-                      'No filed permit '
-                      '(${c.countFor(DelinquencyFilter.noFiledPermit)})',
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: 320,
+                    height: 44,
+                    child: TextField(
+                      onChanged: c.setQuery,
+                      style: const TextStyle(fontSize: 15),
+                      decoration: InputDecoration(
+                        hintText: 'Type a name or room number to search..',
+                        hintStyle: const TextStyle(
+                          color: _hintGray,
+                          fontSize: 14,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        suffixIcon: const Icon(Icons.search),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        border: _filterBorder(_fieldGray, 1),
+                        enabledBorder: _filterBorder(_fieldGray, 1),
+                        focusedBorder: _filterBorder(_rose, 2),
+                      ),
                     ),
                   ),
                 ],
-                selected: {c.filter},
-                onSelectionChanged: (s) => c.setFilter(s.first),
+              ),
+
+              //  Violation filter matched to 44px height & #9A9A9A border
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Search by violation type',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  SegmentedButton<DelinquencyFilter>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      selectedBackgroundColor: _rose,
+                      selectedForegroundColor: Colors.white,
+                      foregroundColor: Colors.black87,
+                      minimumSize: const Size(0, 44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      side: const BorderSide(color: _fieldGray, width: 1),
+                      textStyle: const TextStyle(fontSize: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    segments: [
+                      ButtonSegment(
+                        value: DelinquencyFilter.all,
+                        label: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: Text(
+                              'All (${c.countFor(DelinquencyFilter.all)})',
+                            ),
+                          ),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: DelinquencyFilter.lateCheckIn,
+                        label: Text(
+                          'Late check in '
+                          '(${c.countFor(DelinquencyFilter.lateCheckIn)})',
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: DelinquencyFilter.noFiledPermit,
+                        label: Text(
+                          'No filed permit '
+                          '(${c.countFor(DelinquencyFilter.noFiledPermit)})',
+                        ),
+                      ),
+                    ],
+                    selected: {c.filter},
+                    onSelectionChanged: (s) => c.setFilter(s.first),
+                  ),
+                ],
               ),
             ],
           ),
         ),
         const SizedBox(width: 12),
-        const Text(
-          'Highlighted: 3 or more logs',
-          style: TextStyle(fontSize: 12),
-        ),
-        const InfoIcon(
-          'Students with 3 or more logs are shown with a pink row, a bold name and a warning badge.',
+        SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Text(
+                'Highlighted: 3 or more logs',
+                style: TextStyle(fontSize: 12),
+              ),
+              InfoIcon(
+                'Students with 3 or more logs are shown with a pink row, a bold name and a warning badge.',
+              ),
+            ],
+          ),
         ),
       ],
     );
