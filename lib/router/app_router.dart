@@ -26,7 +26,7 @@ List<RouteBase> studentRoutes(
   required String Function() displayName,
   Stream<String>? displayNameStream,
   WidgetBuilder? homeBuilder,
-  WidgetBuilder? newPermitBuilder,
+  Widget Function(BuildContext context, String? lateReason)? newPermitBuilder,
   WidgetBuilder? historyBuilder,
   WidgetBuilder? profileBuilder,
 }) {
@@ -84,8 +84,8 @@ List<RouteBase> studentRoutes(
     GoRoute(
       path: AppRoutes.newPermit,
       parentNavigatorKey: rootKey,
-      builder: (context, _) =>
-          newPermitBuilder?.call(context) ??
+      builder: (context, state) =>
+          newPermitBuilder?.call(context, state.extra as String?) ??
           const PlaceholderScreen(
               key: Key('new-permit-screen'),
               title: 'New permit request',
@@ -97,12 +97,13 @@ List<RouteBase> studentRoutes(
 /// Standalone student-only router (no login, no admin).
 /// Used by preview_mobile_shell.dart and widget tests.
 /// The real app uses the auth-aware router instead.
+
 GoRouter createRouter({
   required Future<bool> Function() hasPending,
   String initialLocation = AppRoutes.home,
   String displayName = 'Dormer',
   WidgetBuilder? homeBuilder,
-  WidgetBuilder? newPermitBuilder,
+  Widget Function(BuildContext context, String? lateReason)? newPermitBuilder,
   WidgetBuilder? historyBuilder,
   WidgetBuilder? profileBuilder,
 }) {

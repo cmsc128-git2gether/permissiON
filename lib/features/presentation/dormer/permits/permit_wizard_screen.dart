@@ -325,31 +325,34 @@ Future<void> _next() async {
         Text(subtitle, style: TextStyle(color: AppColors.ink.withValues(alpha: 0.55))),
       ]);
 
-  InputDecoration _decoration({String? hint, String? helper, String? error, Widget? suffix}) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: AppColors.action, width: 1.5),
-    );
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: TextStyle(
-        color: Colors.grey.shade400,
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-      ),
-      helperText: helper,
-      errorText: error,
-      suffixIcon: suffix,
-      isDense: true,
-      filled: true,
-      fillColor: Colors.white,
-      border: border,
-      enabledBorder: border,
-      focusedBorder: border.copyWith(
-        borderSide: const BorderSide(color: AppColors.action, width: 2),
-      ),
-    );
-  }
+    InputDecoration _decoration({
+    String? hint,
+    String? helper,
+    String? error,
+    Widget? suffix,
+  }) =>
+      InputDecoration(
+        hintText: hint,
+        hintStyle: _hint,
+        helperText: helper,
+        errorText: error,
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: const Color.fromARGB(255, 0, 0, 0)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: const Color.fromARGB(255, 0, 0, 0)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.ink, width: 1.5),
+        ),
+      );
+
 
   Widget _typeStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _heading(const Text('Permit Type', style: _headingStyle),

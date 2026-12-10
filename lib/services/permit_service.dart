@@ -26,11 +26,16 @@ class PermitService {
   /// Pass the time in Asia/Manila.
   static bool isAfterFilingCutoff(DateTime now) => manilaHour(now) >= 18;
 
-  /// New permit is saved as PENDING with empty review fields. Returns the new id.
+  static const bool _isDemo = bool.fromEnvironment('DEMO');
+
   Future<String> createPermit(PermitModel permit, {String? lateReason}) async {
     if (await hasPendingPermit(permit.userId)) {
       throw StateError('You already have a pending permit.');
     }
+    final trimmedReason = lateReason?.trim();
+    final isLate = permit.isLateFiling ||
+        (trimmedReason != null && trimmedReason.isNotEmpty);
+
     final data = permit.toFirestore()
       ..['permit_status'] = PermitStatus.pending.value
       ..['actual_time_in'] = null
@@ -38,10 +43,17 @@ class PermitService {
       ..['approved_by'] = null
       ..['approved_at'] = null
       ..['qr_id'] = null
-      ..['created_at'] = FieldValue.serverTimestamp();
+      ..['is_late_filing'] = isLate
+      ..['late_filing_reason'] =
+          isLate ? (trimmedReason ?? permit.lateFilingReason) : null
+      ..['created_at'] = _isDemo
+          ? Timestamp.fromDate(permit.createdAt)
+          : FieldValue.serverTimestamp();
     final ref = await _permits.add(data);
     return ref.id;
   }
+
+
 
   /// Real-time stream of a user's permits, newest first.
   /// Search is local to this user's results; no other user's permits are read.

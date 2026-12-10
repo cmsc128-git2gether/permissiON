@@ -77,7 +77,7 @@ class _LateFilingDialogState extends State<LateFilingDialog> {
                 fontWeight: FontWeight.w400,
               ),
               filled: true,
-              fillColor: const Color(0xFFF3F4F6),
+              fillColor: const Color.fromARGB(255, 255, 255, 255),
               errorText: _error,
               border: border,
               enabledBorder: border,

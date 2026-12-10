@@ -84,8 +84,16 @@ class MyApp extends StatelessWidget {
 }
 
 // control panel for time control during demo
-class _DemoPanel extends StatelessWidget {
+// control panel for time control during demo
+class _DemoPanel extends StatefulWidget {
   const _DemoPanel();
+
+  @override
+  State<_DemoPanel> createState() => _DemoPanelState();
+}
+
+class _DemoPanelState extends State<_DemoPanel> {
+  bool _expanded = false;
 
   static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = [
@@ -104,61 +112,100 @@ class _DemoPanel extends StatelessWidget {
   void _add(Duration d) => _demoOffset.value += d;
 
   @override
-  Widget build(BuildContext context) => Positioned(
-        bottom: 90,
-        left: 8,
-        child: Material(
-          elevation: 4,
-          borderRadius: BorderRadius.circular(12),
-          color: Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.bottomRight,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 96, right: 8),
+          child: Material(
+            elevation: 3,
+            borderRadius: BorderRadius.circular(12),
+            color: Colors.white.withValues(alpha: 0.94),
             child: ValueListenableBuilder<Duration>(
               valueListenable: _demoOffset,
-              builder: (_, _, _) => Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${_label()} [${useEmulator ? 'EMU' : 'LIVE'}]',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    ),
+              builder: (_, _, _) => AnimatedSize(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
                   ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      ActionChip(
-                        label: const Text('+1m'),
-                        onPressed: () => _add(const Duration(minutes: 1)),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.schedule, size: 14),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${_label()} [${useEmulator ? 'EMU' : 'LIVE'}]',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              _expanded
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                              size: 16,
+                            ),
+                          ],
+                        ),
                       ),
-                      ActionChip(
-                        label: const Text('+3h'),
-                        onPressed: () => _add(const Duration(hours: 3)),
-                      ),
-                      ActionChip(
-                        label: const Text('+1d'),
-                        onPressed: () => _add(const Duration(days: 1)),
-                      ),
-                      ActionChip(
-                        label: const Text('-1d'),
-                        onPressed: () => _add(const Duration(days: -1)),
-                      ),
-                      ActionChip(
-                        label: const Text('Reset'),
-                        onPressed: () => _demoOffset.value = Duration.zero,
-                      ),
+                      if (_expanded) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          alignment: WrapAlignment.end,
+                          children: [
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('+1m'),
+                              onPressed: () =>
+                                  _add(const Duration(minutes: 1)),
+                            ),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('+3h'),
+                              onPressed: () => _add(const Duration(hours: 3)),
+                            ),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('+1d'),
+                              onPressed: () => _add(const Duration(days: 1)),
+                            ),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('-1d'),
+                              onPressed: () => _add(const Duration(days: -1)),
+                            ),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('Reset'),
+                              onPressed: () =>
+                                  _demoOffset.value = Duration.zero,
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
-
-

@@ -76,7 +76,7 @@ class AppTheme {
 
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: AppColors.action, width: 1.5),
+      borderSide: const BorderSide(color: Color.fromARGB(255, 0, 0, 0), width: 1.5),
     );
 
     return ThemeData(

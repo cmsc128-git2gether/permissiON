@@ -22,14 +22,13 @@ import 'package:permission_app/features/presentation/login_screen.dart';
 import 'package:permission_app/features/presentation/widgets/loading_state.dart';
 import 'package:permission_app/models/permit_model.dart';
 import 'package:permission_app/router/app_router.dart' show studentRoutes;
-import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
+// import 'package:permission_app/features/presentation/admin/room_check_shell.dart';
 import 'package:permission_app/features/presentation/dormer/mobile_login.dart';
 
 // File imports
-import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
+// import 'package:permission_app/features/presentation/admin/delinquency_tracker_screen.dart';
 import 'package:permission_app/services/permit_service.dart';
 import 'package:permission_app/features/presentation/dormer/permits/start_filing.dart';
-import 'package:permission_app/features/presentation/dormer/mobile_login.dart';
 
 
 // Decides where a user should be, given auth status and current location.
@@ -132,14 +131,15 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
             displayName: (name == null || name.isEmpty) ? 'Dormer' : name,
           );
         },
-        newPermitBuilder: (_) {
+        newPermitBuilder: (_, lateReason) {
           final uid = FirebaseAuth.instance.currentUser?.uid;
           return PermitWizardScreen(
             userId: uid,
+            lateReason: lateReason,
             loadFiler: () => authRepository.loadFiler(uid!),
             createPermit: (req, {lateReason}) => permitService.createPermit(
               PermitModel(
-                id: '', // firestore assigns the real id
+                id: '',
                 userId: req.userId,
                 surname: req.filer.surname,
                 givenName: req.filer.givenName,
@@ -152,7 +152,7 @@ GoRouter createRouter(AuthNotifier auth, AuthRepository authRepository) {
                 emergencyContactPerson: req.contactPerson,
                 emergencyContactNum: req.contactNumber,
                 expectedTimeIn: req.expectedReturnUtc,
-                createdAt: filingNow(), // overwritten by the server timestamp
+                createdAt: filingNow(),
                 isLateFiling: lateReason != null,
                 lateFilingReason: lateReason,
               ),
